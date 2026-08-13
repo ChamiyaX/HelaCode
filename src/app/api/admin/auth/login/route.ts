@@ -47,7 +47,15 @@ export async function POST(request: Request) {
 
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error || !data.user) {
-    return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
+    const confirmed = error?.code !== "email_not_confirmed";
+    return NextResponse.json(
+      {
+        error: confirmed
+          ? "Invalid email or password."
+          : "This email is not confirmed. In Supabase: Authentication → Users → confirm the user.",
+      },
+      { status: 401 },
+    );
   }
 
   let isAdmin = false;
