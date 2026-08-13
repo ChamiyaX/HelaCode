@@ -1,0 +1,220 @@
+@import "tailwindcss";
+
+:root {
+  --obsidian: #0d0b0e;
+  --graphite: #151217;
+  --elevated: #1d181c;
+  --maroon: #8b1e3f;
+  --crimson: #b52a50;
+  --gold: #d9a441;
+  --gold-bright: #f2c15e;
+  --soft: #f7f3ee;
+  --cool: #b7adb2;
+  --muted: #756b72;
+  --emerald: #22c55e;
+  --danger: #e06b6b;
+
+  /* Class-name aliases — mapped to the logo palette */
+  --ivory: var(--obsidian);
+  --charcoal: var(--graphite);
+  --violet: var(--maroon);
+  --cyan: var(--gold);
+  --amber: var(--gold);
+  --slate: var(--cool);
+  --coral: var(--danger);
+
+  --ease-out-premium: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 200ms;
+  --duration-base: 450ms;
+  --duration-slow: 750ms;
+}
+
+@theme inline {
+  --color-obsidian: var(--obsidian);
+  --color-graphite: var(--graphite);
+  --color-elevated: var(--elevated);
+  --color-maroon: var(--maroon);
+  --color-crimson: var(--crimson);
+  --color-gold: var(--gold);
+  --color-gold-bright: var(--gold-bright);
+  --color-violet: var(--maroon);
+  --color-cyan: var(--gold);
+  --color-soft: var(--soft);
+  --color-cool: var(--cool);
+  --color-muted: var(--muted);
+  --color-emerald: var(--emerald);
+  --color-danger: var(--danger);
+  --color-charcoal: var(--graphite);
+  --color-amber: var(--gold);
+  --color-coral: var(--danger);
+  --color-ivory: var(--obsidian);
+  --color-slate: var(--cool);
+  --color-background: var(--obsidian);
+  --color-foreground: var(--soft);
+  --color-primary: var(--maroon);
+  --color-accent: var(--gold);
+  --color-bright: var(--gold-bright);
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, monospace;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --shadow-soft: 0 12px 40px -24px rgb(13 11 14 / 0.7);
+  --shadow-lift: 0 18px 48px -28px rgb(139 30 63 / 0.28);
+  --shadow-amber: 0 12px 36px -20px rgb(217 164 65 / 0.18);
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+  --breakpoint-2xl: 1440px;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+  color-scheme: dark;
+}
+
+html.helacode-transitioning {
+  overflow: hidden;
+  scroll-behavior: auto;
+}
+
+body {
+  background: var(--obsidian);
+  color: var(--soft);
+  font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+  font-feature-settings: normal;
+}
+
+.display-hero {
+  font-size: clamp(2rem, 8.4vw, 4.75rem);
+  line-height: 1.5;
+  letter-spacing: -0.035em;
+  overflow: visible;
+}
+
+@media (min-width: 1024px) {
+  .display-hero {
+    font-size: clamp(3.25rem, 5.2vw, 6.5rem);
+  }
+}
+
+@media (max-width: 767px) {
+  .helacode-logo-on-dark {
+    filter: drop-shadow(0 0 8px rgb(139 30 63 / 0.22));
+  }
+
+  .spark-particle {
+    animation-duration: 3.8s;
+  }
+
+  .blur-3xl {
+    --tw-blur: blur(32px);
+  }
+}
+
+@media (pointer: coarse) {
+  a,
+  button,
+  [role="tab"],
+  [role="button"] {
+    touch-action: manipulation;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .display-hero {
+    font-size: clamp(1.65rem, 6vh, 2.75rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+::selection {
+  background: color-mix(in srgb, var(--maroon) 78%, black);
+  color: var(--soft);
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -100%;
+  z-index: 100;
+  background: var(--elevated);
+  color: var(--soft);
+  padding: 0.75rem 1rem;
+  border-radius: 4px;
+  border: 1px solid rgb(247 243 238 / 0.08);
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+.font-display {
+  font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  line-height: 1.5;
+  overflow: visible;
+  font-feature-settings: normal;
+}
+
+.spark-particle {
+  animation: spark-float 2.8s ease-in-out infinite;
+}
+
+.helacode-logo-on-dark {
+  filter: drop-shadow(0 0 14px rgb(139 30 63 / 0.3))
+    drop-shadow(0 0 18px rgb(217 164 65 / 0.1));
+}
+
+.admin-app {
+  font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  color: var(--soft);
+  background: var(--obsidian);
+}
+
+.admin-app :focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.admin-app ::selection {
+  background: color-mix(in srgb, var(--maroon) 78%, black);
+  color: var(--soft);
+}
+
+@keyframes spark-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.18;
+  }
+  50% {
+    transform: translate3d(0, -7px, 0);
+    opacity: 0.65;
+  }
+}

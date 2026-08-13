@@ -1,0 +1,36 @@
+import { NextResponse } from "next/server";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+
+export function isAdminAuthConfigured() {
+  return isSupabaseConfigured();
+}
+
+export async function getAdminSession() {
+  if (!isSupabaseConfigured()) return null;
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+
+  const { data: admin } = await supabase
+    .from("admin_users")
+    .select("email")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (!admin) return null;
+  return { email: user.email ?? admin.email, userId: user.id };
+}
+
+export async function requireAdmin() {
+  const session = await getAdminSession();
+  if (!session) {
+    return {
+      ok: false as const,
+      response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+    };
+  }
+  return { ok: true as const, session };
+}

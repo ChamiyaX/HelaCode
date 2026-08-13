@@ -1,0 +1,90 @@
+import Link from "next/link";
+import { HelaCodeLogo } from "@/components/brand/HelaCodeLogo";
+import { Container } from "@/components/ui/Container";
+import { footerNav } from "@/lib/routes";
+import { siteConfig } from "@/lib/site";
+import type { SocialLinks } from "@/types/cms";
+
+const socialLabels: { key: keyof SocialLinks; label: string }[] = [
+  { key: "instagram", label: "Instagram" },
+  { key: "linkedin", label: "LinkedIn" },
+  { key: "facebook", label: "Facebook" },
+  { key: "github", label: "GitHub" },
+  { key: "whatsapp", label: "WhatsApp" },
+];
+
+export function Footer({ email, social }: { email: string; social: SocialLinks }) {
+  const links = socialLabels
+    .map((item) => ({ label: item.label, href: social[item.key].trim() }))
+    .filter((item) => item.href);
+  return (
+    <footer className="border-t border-white/[0.06] bg-obsidian">
+      <Container className="grid gap-10 py-14 sm:gap-12 sm:py-20 lg:grid-cols-[1.4fr_0.8fr_0.9fr]">
+        <div className="max-w-sm space-y-5">
+          <Link href="/" aria-label="HelaCode home" className="inline-flex bg-transparent">
+            <HelaCodeLogo size="md" />
+          </Link>
+          <p className="text-sm leading-relaxed text-cool">
+            Websites, software, and experiments — built by Chamidu Rathnayake.
+          </p>
+        </div>
+
+        <div>
+          <p className="font-mono text-[0.65rem] uppercase tracking-[0.24em] text-cyan">
+            Navigate
+          </p>
+          <ul className="mt-4 space-y-3">
+            {footerNav.map((item) => (
+              <li key={item.href}>
+                <Link href={item.href} className="inline-flex min-h-11 items-center text-sm text-soft hover:text-cyan">
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div>
+          <p className="font-mono text-[0.65rem] uppercase tracking-[0.24em] text-cyan">
+            Contact
+          </p>
+          <ul className="mt-4 space-y-3">
+            {email.trim() ? (
+              <li>
+                <a
+                  href={`mailto:${email}`}
+                  className="inline-flex min-h-11 items-center text-sm text-soft hover:text-cyan"
+                >
+                  {email}
+                </a>
+              </li>
+            ) : (
+              <li>
+                <Link href="/contact" className="inline-flex min-h-11 items-center text-sm text-soft hover:text-cyan">
+                  Let’s Talk
+                </Link>
+              </li>
+            )}
+            {links.map((item) => (
+              <li key={item.label}>
+                <a
+                  href={item.href}
+                  className="inline-flex min-h-11 items-center text-sm text-soft hover:text-cyan"
+                  rel={item.href.startsWith("http") ? "noreferrer noopener" : undefined}
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Container>
+
+      <Container className="border-t border-white/[0.06] py-6">
+        <p className="text-xs text-cool">
+          © {new Date().getFullYear()} {siteConfig.name}. All rights reserved.
+        </p>
+      </Container>
+    </footer>
+  );
+}
