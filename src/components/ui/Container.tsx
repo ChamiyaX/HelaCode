@@ -8,7 +8,7 @@ type ContainerProps = {
 };
 
 const widths = {
-  default: "max-w-7xl",
+  default: "max-w-[82.5rem]",
   narrow: "max-w-3xl",
   wide: "max-w-[90rem]",
 };
@@ -22,7 +22,7 @@ export function Container({
   return (
     <Tag
       className={cn(
-        "mx-auto w-full px-4 sm:px-8 lg:px-10",
+        "mx-auto w-full px-4 sm:px-8 lg:px-10 xl:px-12 min-[1920px]:px-20",
         widths[width],
         className,
       )}

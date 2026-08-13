@@ -9,6 +9,7 @@ import { isServiceRoleConfigured } from "@/lib/supabase/env";
 import { createServiceClient } from "@/lib/supabase/service";
 import { demoWrite, packageWrite, profileWrite, projectWrite, serviceWrite } from "@/lib/data/mappers";
 import { requireAdmin } from "@/server/cms/auth";
+import { revalidatePublicSite } from "@/server/cms/revalidate";
 
 export async function POST() {
   const gate = await requireAdmin();
@@ -124,5 +125,6 @@ export async function POST() {
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  revalidatePublicSite();
   return NextResponse.json({ ok: true });
 }

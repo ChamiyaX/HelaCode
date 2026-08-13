@@ -101,7 +101,53 @@ body {
 
 @media (min-width: 1024px) {
   .display-hero {
-    font-size: clamp(3.25rem, 5.2vw, 6.5rem);
+    font-size: clamp(2.45rem, 1.35rem + 1.7vw, 3.65rem);
+  }
+
+  .helacode-hero-logo {
+    height: 4.5rem;
+    max-width: 14rem;
+  }
+}
+
+@media (min-width: 1366px) {
+  .display-hero {
+    font-size: clamp(2.7rem, 1.45rem + 1.45vw, 3.85rem);
+  }
+
+  .helacode-hero-logo {
+    height: 5.25rem;
+    max-width: 15rem;
+  }
+}
+
+@media (min-width: 1920px) {
+  .display-hero {
+    font-size: clamp(3rem, 1.7rem + 1vw, 4.15rem);
+  }
+
+  .helacode-hero-logo {
+    height: 5.75rem;
+    max-width: 15.5rem;
+  }
+
+  .helacode-hero-stage {
+    max-width: 32rem;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 800px) {
+  .display-hero {
+    font-size: clamp(2.1rem, 4vh, 2.75rem);
+  }
+
+  .helacode-hero-logo {
+    height: 3.85rem !important;
+    max-width: 12.25rem !important;
+  }
+
+  .helacode-hero-stage {
+    max-width: 19.5rem;
   }
 }
 
@@ -205,6 +251,401 @@ body {
 .admin-app ::selection {
   background: color-mix(in srgb, var(--maroon) 78%, black);
   color: var(--soft);
+}
+
+@keyframes helacode-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes helacode-core-pulse {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.045);
+  }
+}
+
+@keyframes helacode-chip-breathe {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.helacode-orbit {
+  animation: helacode-orbit var(--orbit-duration, 42s) linear infinite;
+  will-change: transform;
+}
+
+.helacode-orbit-counter {
+  animation: helacode-orbit var(--orbit-duration, 42s) linear infinite reverse;
+  will-change: transform;
+}
+
+.helacode-orbit-core {
+  animation: helacode-core-pulse 5.4s ease-in-out infinite;
+}
+
+.helacode-orbit-chip {
+  animation: helacode-chip-breathe 3.8s ease-in-out infinite;
+}
+
+@keyframes helacode-bg-float {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  40% {
+    transform: translate3d(-8px, -14px, 0) rotate(-1.1deg);
+  }
+  70% {
+    transform: translate3d(7px, -6px, 0) rotate(0.8deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+.helacode-bg-float {
+  animation: helacode-bg-float 14s ease-in-out infinite;
+}
+
+@keyframes helacode-bg-glow {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+}
+
+.helacode-bg-glow {
+  animation: helacode-bg-glow var(--glow-duration, 7.5s) ease-in-out infinite;
+}
+
+@keyframes helacode-bg-ring {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg) scale(1);
+  }
+  50% {
+    transform: translate(-50%, -50%) rotate(180deg) scale(1.03);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(360deg) scale(1);
+  }
+}
+
+.helacode-bg-ring {
+  animation: helacode-bg-ring var(--ring-duration, 52s) linear infinite;
+}
+
+@keyframes helacode-bg-ellipse {
+  0%,
+  100% {
+    transform: scaleX(1) scaleY(1);
+  }
+  50% {
+    transform: scaleX(1.08) scaleY(0.92);
+  }
+}
+
+.helacode-bg-ellipse {
+  animation: helacode-bg-ellipse 18s ease-in-out infinite;
+}
+
+@keyframes helacode-bg-particle {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.12;
+  }
+  45% {
+    transform: translate3d(var(--px, 6px), var(--py, -10px), 0);
+    opacity: 0.55;
+  }
+}
+
+.helacode-bg-particle {
+  animation: helacode-bg-particle var(--pd, 8s) ease-in-out infinite;
+}
+
+@keyframes helacode-bg-drift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  40% {
+    transform: translate3d(var(--dx, 6px), var(--dy, -10px), 0);
+  }
+  75% {
+    transform: translate3d(calc(var(--dx, 6px) * -0.6), calc(var(--dy, -10px) * 0.4), 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.helacode-bg-drift {
+  animation: helacode-bg-drift var(--dd, 12s) ease-in-out infinite;
+}
+
+@keyframes helacode-bg-softfade {
+  0%,
+  18%,
+  100% {
+    opacity: var(--fo, 0.16);
+  }
+  42% {
+    opacity: var(--ft, 0.38);
+  }
+  70% {
+    opacity: var(--fo, 0.16);
+  }
+}
+
+.helacode-bg-softfade {
+  animation: helacode-bg-softfade var(--fd, 11s) ease-in-out infinite;
+}
+
+.helacode-bg-drift.helacode-bg-softfade {
+  animation:
+    helacode-bg-drift var(--dd, 12s) ease-in-out infinite,
+    helacode-bg-softfade var(--fd, 11s) ease-in-out infinite;
+}
+
+@keyframes helacode-bg-line {
+  0%,
+  8% {
+    stroke-dashoffset: 140;
+    opacity: 0;
+  }
+  26% {
+    stroke-dashoffset: 0;
+    opacity: 0.28;
+  }
+  44% {
+    opacity: 0.1;
+  }
+  58%,
+  100% {
+    stroke-dashoffset: -50;
+    opacity: 0;
+  }
+}
+
+.helacode-bg-line {
+  stroke-dasharray: 140;
+  animation: helacode-bg-line var(--ld, 16s) ease-in-out infinite;
+}
+
+@keyframes helacode-bg-blink {
+  0%,
+  42%,
+  100% {
+    opacity: 0.55;
+  }
+  50%,
+  62% {
+    opacity: 0.08;
+  }
+}
+
+@keyframes helacode-bg-cursor {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  35% {
+    transform: translate3d(5px, -3px, 0);
+  }
+  68% {
+    transform: translate3d(-3px, 4px, 0);
+  }
+}
+
+.helacode-bg-cursor {
+  animation:
+    helacode-bg-cursor 9.5s ease-in-out infinite,
+    helacode-bg-blink 2.4s steps(1, end) infinite;
+}
+
+@keyframes helacode-bg-scan {
+  0%,
+  62% {
+    transform: translate3d(-50%, -40%, 0);
+    opacity: 0;
+  }
+  70% {
+    opacity: 0.22;
+  }
+  82% {
+    transform: translate3d(-50%, 48%, 0);
+    opacity: 0.08;
+  }
+  90%,
+  100% {
+    transform: translate3d(-50%, 70%, 0);
+    opacity: 0;
+  }
+}
+
+.helacode-bg-scan {
+  animation: helacode-bg-scan 18s ease-in-out infinite;
+}
+
+@keyframes helacode-bg-stream {
+  0% {
+    transform: translate3d(0, 8%, 0);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.22;
+  }
+  82% {
+    opacity: 0.12;
+  }
+  100% {
+    transform: translate3d(0, -12%, 0);
+    opacity: 0;
+  }
+}
+
+.helacode-bg-stream {
+  animation: helacode-bg-stream 22s linear infinite;
+}
+
+@keyframes helacode-bg-inward {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.1;
+  }
+  55% {
+    transform: translate3d(var(--ix, 8px), var(--iy, 8px), 0);
+    opacity: 0.5;
+  }
+}
+
+.helacode-bg-inward {
+  animation: helacode-bg-inward var(--id, 10s) ease-in-out infinite;
+}
+
+@keyframes helacode-egg-shake {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) rotate(0deg) scale(1);
+  }
+  18% {
+    transform: translate(-58%, -46%) rotate(-9deg) scale(1.05);
+  }
+  36% {
+    transform: translate(-43%, -55%) rotate(8deg) scale(1.03);
+  }
+  54% {
+    transform: translate(-55%, -47%) rotate(-5deg) scale(1.04);
+  }
+  72% {
+    transform: translate(-47%, -52%) rotate(3deg) scale(1.01);
+  }
+}
+
+@keyframes helacode-egg-scatter {
+  0% {
+    transform: scale(1);
+  }
+  24% {
+    transform: scale(1.2) rotate(3deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes helacode-egg-pop {
+  0% {
+    transform: translate(-50%, -50%) scale(0.7);
+    opacity: 0;
+  }
+  18% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+  72% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) translateY(-6px) scale(0.98);
+    opacity: 0;
+  }
+}
+
+@keyframes helacode-egg-burst {
+  0% {
+    transform: translate(-50%, -50%) scale(0.4);
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate(-50%, -50%) translate(var(--bx, 12px), var(--by, -16px)) scale(0.2);
+    opacity: 0;
+  }
+}
+
+.helacode-egg-active .helacode-orbit-core {
+  animation: helacode-egg-shake 0.5s ease-in-out;
+}
+
+.helacode-egg-active .helacode-bg-ellipse {
+  animation: helacode-egg-scatter 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.helacode-egg-pop {
+  animation: helacode-egg-pop 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.helacode-egg-burst {
+  animation: helacode-egg-burst 0.7s ease-out both;
+}
+
+@media (max-width: 639px) {
+  .helacode-bg-float {
+    animation-duration: 18s;
+  }
+
+  .helacode-bg-ring {
+    --ring-duration: 70s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .helacode-orbit,
+  .helacode-orbit-counter,
+  .helacode-orbit-core,
+  .helacode-orbit-chip,
+  .helacode-bg-float,
+  .helacode-bg-ring,
+  .helacode-bg-ellipse,
+  .helacode-bg-particle,
+  .helacode-bg-drift,
+  .helacode-bg-softfade,
+  .helacode-bg-line,
+  .helacode-bg-cursor,
+  .helacode-bg-scan,
+  .helacode-bg-stream,
+  .helacode-bg-inward {
+    animation: none;
+  }
+
+  .helacode-bg-glow {
+    animation: helacode-bg-glow 8s ease-in-out infinite;
+  }
 }
 
 @keyframes spark-float {

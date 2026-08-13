@@ -64,7 +64,7 @@ export function AboutSkills() {
   const [openId, setOpenId] = useState<string | null>(null);
 
   return (
-    <section className="py-16 sm:py-24 lg:py-28">
+    <section className="py-16 sm:py-24 lg:py-28 xl:py-32">
       <Container>
         <motion.div
           initial={reduceMotion ? false : { opacity: 0, y: 16 }}

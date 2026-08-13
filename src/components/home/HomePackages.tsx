@@ -7,9 +7,9 @@ import { getPublicPackages } from "@/lib/data/public";
 import Link from "next/link";
 
 export async function HomePackages() {
-  const packages = await getPublicPackages();
+  const items = await getPublicPackages();
   return (
-    <section className="border-t border-white/[0.06] py-16 sm:py-24 lg:py-28">
+    <section className="border-t border-white/[0.06] py-16 sm:py-24 lg:py-28 xl:py-32">
       <Container>
         <Reveal>
           <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
@@ -28,10 +28,10 @@ export async function HomePackages() {
         </Reveal>
 
         <div className="mt-12 grid gap-10 md:grid-cols-2 xl:grid-cols-4">
-          {packages.length === 0 ? (
+          {items.length === 0 ? (
             <p className="text-cool">Packages will appear here as they are published.</p>
           ) : (
-            packages.map((pkg, index) => (
+            items.map((pkg, index) => (
                 <Reveal key={pkg.slug} delay={index * 0.08}>
                   <PackageCard pkg={pkg} />
                 </Reveal>

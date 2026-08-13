@@ -8,11 +8,10 @@ import { getPublicProjects } from "@/lib/data/public";
 import { homepageWorks } from "@/lib/projects";
 
 export async function HomeSelectedWork() {
-  const all = await getPublicProjects();
-  const works = homepageWorks(all, 6);
+  const works = homepageWorks(await getPublicProjects(), 6);
 
   return (
-    <section className="py-16 sm:py-24 lg:py-28">
+    <section className="py-16 sm:py-24 lg:py-28 xl:py-32">
       <Container className="space-y-12 sm:space-y-16">
         <Reveal>
           <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">

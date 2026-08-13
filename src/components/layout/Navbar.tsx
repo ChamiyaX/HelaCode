@@ -39,10 +39,10 @@ export function Navbar() {
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.06] bg-obsidian/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-      <Container className="flex h-14 items-center justify-between gap-3 sm:h-16 sm:gap-6">
-        <NavbarBrand />
+      <Container className="grid h-14 grid-cols-[1fr_auto] items-center gap-3 sm:h-16 lg:grid-cols-[1fr_auto_1fr] lg:gap-6">
+        <NavbarBrand className="shrink-0 justify-self-start" />
 
-        <nav className="hidden items-center gap-6 xl:gap-8 lg:flex" aria-label="Primary">
+        <nav className="hidden flex-nowrap items-center justify-center gap-5 lg:flex xl:gap-7" aria-label="Primary">
           {primaryNav.map((item) => {
             const active = isActivePath(pathname, item.href);
 
@@ -51,8 +51,11 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "inline-flex min-h-11 items-center text-sm tracking-[0.02em] transition-colors",
-                  active ? "text-gold" : "text-soft/80 hover:text-gold",
+                  "relative inline-flex h-10 shrink-0 items-center whitespace-nowrap text-[0.8125rem] tracking-[0.02em] transition-colors xl:text-sm",
+                  "after:absolute after:inset-x-0 after:bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-gold after:transition-transform after:duration-300 after:ease-[cubic-bezier(0.22,1,0.36,1)]",
+                  active
+                    ? "text-gold after:scale-x-100"
+                    : "text-soft/80 hover:text-gold hover:after:scale-x-100",
                 )}
                 aria-current={active ? "page" : undefined}
               >
@@ -62,7 +65,7 @@ export function Navbar() {
           })}
         </nav>
 
-        <div className="hidden lg:block">
+        <div className="hidden shrink-0 justify-self-end lg:block">
           <Magnetic>
             <Button href={ctaRoute.href} size="sm">
               {ctaRoute.label}

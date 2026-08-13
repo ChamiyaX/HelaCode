@@ -9,7 +9,7 @@ export function createPublicClient() {
       fetch: (input, init) =>
         fetch(input, {
           ...init,
-          next: { revalidate: 60 },
+          next: { tags: ["public-catalog"], revalidate: 60 },
         }),
     },
   });

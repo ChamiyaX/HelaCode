@@ -1,4 +1,5 @@
 import { HomeHero } from "@/components/home/HomeHero";
+import { HomeAbout } from "@/components/home/HomeAbout";
 import { HomeSelectedWork } from "@/components/home/HomeSelectedWork";
 import { HomeWhatIBuild } from "@/components/home/HomeWhatIBuild";
 import { AboutSkills } from "@/components/about/AboutSkills";
@@ -17,6 +18,7 @@ export default function HomePage() {
   return (
     <main id="content" className="flex-1">
       <HomeHero />
+      <HomeAbout />
       <HomeSelectedWork />
       <HomeWhatIBuild />
       <AboutSkills />

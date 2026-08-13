@@ -26,7 +26,7 @@ const offerings = [
 
 export function HomeWhatIBuild() {
   return (
-    <section className="border-y border-white/[0.06] py-16 sm:py-24 lg:py-28">
+    <section className="border-y border-white/[0.06] py-16 sm:py-24 lg:py-28 xl:py-32">
       <Container>
         <Reveal>
           <p className="font-mono text-[0.68rem] uppercase tracking-[0.28em] text-cyan">

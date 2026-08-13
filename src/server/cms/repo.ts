@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { revalidatePublicSite } from "@/server/cms/revalidate";
 import { uniqueSlug } from "@/lib/id";
 import {
   demoWrite,
@@ -29,6 +30,11 @@ async function adminClient() {
 
 function throwIf(error: { message: string } | null) {
   if (error) throw new Error(error.message);
+}
+
+function afterPublicWrite<T>(value: T): T {
+  revalidatePublicSite();
+  return value;
 }
 
 const projectSelect = "*, project_images(*)";
@@ -80,7 +86,7 @@ export async function createProject(input: WebsiteProject) {
   await syncProjectImages(data.id, input.screenshots);
   const created = await getProjectBySlug(data.slug);
   if (!created) throw new Error("Project was not created.");
-  return created;
+  return afterPublicWrite(created);
 }
 
 export async function updateProject(slug: string, input: WebsiteProject) {
@@ -93,14 +99,14 @@ export async function updateProject(slug: string, input: WebsiteProject) {
   const { error } = await supabase.from("projects").update(projectWrite({ ...input, slug: nextSlug })).eq("id", current.id);
   throwIf(error);
   await syncProjectImages(current.id, input.screenshots);
-  return getProjectBySlug(nextSlug);
+  return afterPublicWrite(await getProjectBySlug(nextSlug));
 }
 
 export async function deleteProject(slug: string) {
   const supabase = await adminClient();
   const { data, error } = await supabase.from("projects").delete().eq("slug", slug).select("title").maybeSingle();
   throwIf(error);
-  return data;
+  return afterPublicWrite(data);
 }
 
 export async function duplicateProject(slug: string) {
@@ -121,7 +127,7 @@ export async function reorderProjects(slugs: string[]) {
     const { error } = await supabase.from("projects").update({ sort_order: index + 1 }).eq("slug", slug);
     throwIf(error);
   }
-  return listProjects();
+  return afterPublicWrite(await listProjects());
 }
 
 export async function patchProject(
@@ -136,7 +142,7 @@ export async function patchProject(
   if (!Object.keys(payload).length) return getProjectBySlug(slug);
   const { error } = await supabase.from("projects").update(payload).eq("slug", slug);
   throwIf(error);
-  return getProjectBySlug(slug);
+  return afterPublicWrite(await getProjectBySlug(slug));
 }
 
 export async function listDemos() {
@@ -180,7 +186,7 @@ export async function createDemo(input: WebsiteDemo) {
   await syncDemoImages(data.id, input.preview);
   const created = await getDemoBySlug(data.slug);
   if (!created) throw new Error("Demo was not created.");
-  return created;
+  return afterPublicWrite(created);
 }
 
 export async function updateDemo(slug: string, input: WebsiteDemo) {
@@ -193,14 +199,14 @@ export async function updateDemo(slug: string, input: WebsiteDemo) {
   const { error } = await supabase.from("demos").update(demoWrite({ ...input, slug: nextSlug })).eq("id", current.id);
   throwIf(error);
   await syncDemoImages(current.id, input.preview);
-  return getDemoBySlug(nextSlug);
+  return afterPublicWrite(await getDemoBySlug(nextSlug));
 }
 
 export async function deleteDemo(slug: string) {
   const supabase = await adminClient();
   const { data, error } = await supabase.from("demos").delete().eq("slug", slug).select("name").maybeSingle();
   throwIf(error);
-  return data;
+  return afterPublicWrite(data);
 }
 
 export async function listPackages() {
@@ -225,7 +231,7 @@ export async function createPackage(input: WebsitePackage) {
   throwIf(error);
   const created = await getPackageBySlug(slug);
   if (!created) throw new Error("Package was not created.");
-  return created;
+  return afterPublicWrite(created);
 }
 
 export async function updatePackage(slug: string, input: WebsitePackage) {
@@ -236,14 +242,14 @@ export async function updatePackage(slug: string, input: WebsitePackage) {
   const nextSlug = uniqueSlug(input.slug || input.name || slug, existing.map((item) => item.slug), slug);
   const { error } = await supabase.from("packages").update(packageWrite({ ...input, slug: nextSlug })).eq("slug", slug);
   throwIf(error);
-  return getPackageBySlug(nextSlug);
+  return afterPublicWrite(await getPackageBySlug(nextSlug));
 }
 
 export async function deletePackage(slug: string) {
   const supabase = await adminClient();
   const { data, error } = await supabase.from("packages").delete().eq("slug", slug).select("name").maybeSingle();
   throwIf(error);
-  return data;
+  return afterPublicWrite(data);
 }
 
 export async function listServices() {
@@ -268,7 +274,7 @@ export async function createService(input: StudioService) {
   throwIf(error);
   const created = await getServiceBySlug(slug);
   if (!created) throw new Error("Service was not created.");
-  return created;
+  return afterPublicWrite(created);
 }
 
 export async function updateService(slug: string, input: StudioService) {
@@ -278,14 +284,14 @@ export async function updateService(slug: string, input: StudioService) {
   const nextSlug = uniqueSlug(input.slug || input.name || slug, existing.map((item) => item.slug), slug);
   const { error } = await supabase.from("services").update(serviceWrite({ ...input, slug: nextSlug })).eq("slug", slug);
   throwIf(error);
-  return getServiceBySlug(nextSlug);
+  return afterPublicWrite(await getServiceBySlug(nextSlug));
 }
 
 export async function deleteService(slug: string) {
   const supabase = await adminClient();
   const { data, error } = await supabase.from("services").delete().eq("slug", slug).select("name").maybeSingle();
   throwIf(error);
-  return data;
+  return afterPublicWrite(data);
 }
 
 export async function getAbout() {
@@ -334,7 +340,7 @@ export async function saveAbout(about: AboutContent) {
     const { error } = await supabase.from("profiles").insert(profileWrite(about));
     throwIf(error);
   }
-  return getAbout();
+  return afterPublicWrite(await getAbout());
 }
 
 export async function getSocial() {
@@ -354,7 +360,7 @@ export async function saveSocial(social: SocialLinks) {
     );
     throwIf(error);
   }
-  return getSocial();
+  return afterPublicWrite(await getSocial());
 }
 
 export async function getSettings() {
@@ -379,7 +385,7 @@ export async function saveSettings(studioEmail: string) {
     const { error } = await supabase.from("site_settings").insert({ studio_email: studioEmail });
     throwIf(error);
   }
-  return getSettings();
+  return afterPublicWrite(await getSettings());
 }
 
 export async function listEnquiries() {
