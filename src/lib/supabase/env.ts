@@ -4,7 +4,10 @@ function cleanEnv(value: string | undefined) {
 }
 
 function cleanUrl(value: string | undefined) {
-  return cleanEnv(value).replace(/\/+$/, "");
+  return cleanEnv(value)
+    .replace(/\/+$/, "")
+    .replace(/\/rest\/v1$/i, "")
+    .replace(/\/auth\/v1$/i, "");
 }
 
 export function isSupabaseConfigured() {
