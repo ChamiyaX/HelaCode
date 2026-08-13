@@ -12,7 +12,11 @@ export async function HomeAbout() {
   const story = !isPlaceholder(about.biography) ? about.biography : about.whatIDo;
 
   return (
-    <section className="border-t border-white/[0.06] py-16 sm:py-20 lg:py-24 xl:py-28">
+    <section className="relative py-16 sm:py-20 lg:py-24 xl:py-28">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/[0.08] to-transparent"
+      />
       <Container>
         <Reveal>
           <div className="grid items-end gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-16">
