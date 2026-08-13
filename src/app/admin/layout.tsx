@@ -1,6 +1,8 @@
 import { adminConfig } from "@/admin/config";
 import { createMetadata } from "@/lib/seo";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = createMetadata({
   title: adminConfig.name,
   description: "HelaCode administration. Separate from the public studio experience.",

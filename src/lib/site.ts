@@ -1,10 +1,23 @@
+function resolveSiteUrl() {
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
+  if (explicit) return explicit;
+
+  const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (productionHost) return `https://${productionHost}`;
+
+  const deploymentHost = process.env.VERCEL_URL?.trim();
+  if (deploymentHost) return `https://${deploymentHost}`;
+
+  return "http://localhost:3000";
+}
+
 export const siteConfig = {
   name: "HelaCode",
   personName: "Chamidu Rathnayake",
   tagline: "I design and build modern digital experiences.",
   description:
     "HelaCode is the personal technology brand of Chamidu Rathnayake — a web developer and creator who designs and builds websites, web applications, and technology projects.",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  url: resolveSiteUrl(),
   locale: "en_LK",
   ogImage: "/brand/helacode-logo-source.png",
   logo: {

@@ -5,5 +5,12 @@ import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/env";
 export function createPublicClient() {
   return createClient(getSupabaseUrl(), getSupabaseAnonKey(), {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: (input, init) =>
+        fetch(input, {
+          ...init,
+          next: { revalidate: 60 },
+        }),
+    },
   });
 }

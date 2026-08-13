@@ -15,6 +15,8 @@ type WorkParams = {
   params: Promise<{ slug: string }>;
 };
 
+export const dynamicParams = true;
+
 export async function generateStaticParams() {
   const [projects, demos] = await Promise.all([getPublicProjects(), getPublicDemos()]);
   const slugs = new Set([...projects, ...demos].map((item) => item.slug));
