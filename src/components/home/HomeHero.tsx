@@ -21,9 +21,10 @@ export function HomeHero() {
 
   return (
     <section className="relative bg-obsidian text-soft">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden lg:hidden" aria-hidden>
-        <div className="absolute left-0 top-16 h-40 w-40 rounded-full bg-maroon/16 blur-2xl sm:top-24 sm:h-64 sm:w-64 sm:blur-3xl" />
-        <div className="absolute bottom-0 right-0 h-72 w-72 rounded-full bg-gold/8 blur-3xl" />
+      <div className="pointer-events-none absolute inset-0 overflow-hidden lg:hidden">
+        <div className="absolute left-0 top-16 h-40 w-40 rounded-full bg-maroon/16 blur-2xl sm:top-24 sm:h-64 sm:w-64 sm:blur-3xl" aria-hidden />
+        <div className="absolute bottom-0 right-0 h-72 w-72 rounded-full bg-gold/8 blur-3xl" aria-hidden />
+        <HeroDevStage play={play} layout="field" />
       </div>
       <div className="pointer-events-none absolute inset-0 hidden overflow-hidden lg:block" aria-hidden>
         <div className="absolute left-0 top-20 h-56 w-56 rounded-full bg-maroon/12 blur-3xl" />
@@ -87,10 +88,6 @@ export function HomeHero() {
                 Let’s Work Together
               </Button>
             </motion.div>
-          </div>
-
-          <div className="relative mx-auto mt-2 w-[min(100%,17.5rem)] sm:w-[20rem] lg:hidden">
-            <HeroDevStage play={play} layout="column" />
           </div>
 
           <div className="relative hidden min-h-0 items-center justify-center overflow-hidden lg:flex">

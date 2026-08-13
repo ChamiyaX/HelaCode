@@ -144,7 +144,7 @@ export function HeroDevStage({
           "helacode-hero-stage",
           layout === "column"
             ? "relative mx-auto aspect-square w-full max-w-[min(100%,24rem)] min-[1366px]:max-w-[28rem] min-[1920px]:max-w-[32rem]"
-            : "absolute right-0 top-8 w-[min(92vw,26rem)] sm:top-12 sm:w-[24rem]",
+            : "absolute -right-10 top-10 w-[min(78vw,20rem)] sm:-right-6 sm:top-14 sm:w-[22rem]",
         )}
       >
         <motion.div
