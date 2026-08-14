@@ -30,19 +30,11 @@ function formatCount(amount: number, decimals: number) {
 function StatValue({ value, suffix, play }: { value: string; suffix: string; play: boolean }) {
   const parsed = useMemo(() => parseStatNumber(value), [value]);
   const reduceMotion = useReducedMotion();
-  const [display, setDisplay] = useState(() =>
-    parsed && !reduceMotion ? formatCount(0, parsed.decimals) : value,
-  );
+  const animating = Boolean(parsed && play && !reduceMotion);
+  const [animated, setAnimated] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!parsed) {
-      setDisplay(value);
-      return;
-    }
-    if (!play || reduceMotion) {
-      setDisplay(value);
-      return;
-    }
+    if (!parsed || !play || reduceMotion) return;
 
     const duration = 1100;
     const start = performance.now();
@@ -52,14 +44,19 @@ function StatValue({ value, suffix, play }: { value: string; suffix: string; pla
       const progress = Math.min(1, (now - start) / duration);
       const eased = 1 - (1 - progress) ** 3;
       const current = parsed.amount * eased;
-      setDisplay(`${parsed.prefix}${formatCount(current, parsed.decimals)}`);
+      setAnimated(`${parsed.prefix}${formatCount(current, parsed.decimals)}`);
       if (progress < 1) frame = requestAnimationFrame(tick);
-      else setDisplay(value);
+      else setAnimated(value);
     };
 
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [parsed, play, reduceMotion, value]);
+
+  const display =
+    animating && parsed
+      ? (animated ?? `${parsed.prefix}${formatCount(0, parsed.decimals)}`)
+      : value;
 
   return (
     <p className="font-display text-[1.65rem] leading-none tracking-[-0.03em] text-soft sm:text-[1.85rem]">

@@ -77,9 +77,17 @@ export function HelaCodePageTransition({ children }: { children: React.ReactNode
   );
 
   useEffect(() => {
-    runTimeline("boot", undefined, false);
+    busy.current = true;
+    const beat = transitionBeat(Boolean(reduceMotion));
+    timers.current.push(
+      window.setTimeout(() => {
+        setActive(false);
+      }, beat.doneAt),
+    );
+    timers.current.push(window.setTimeout(unlock, beat.doneAt + beat.exitMs));
+    timers.current.push(window.setTimeout(unlock, TRANSITION.failsafe));
     return clearTimers;
-    // Refresh / first visit only.
+    // Refresh / first visit only — overlay already starts in the boot state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

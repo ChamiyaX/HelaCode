@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { HelaCodeLogo } from "@/components/brand/HelaCodeLogo";
@@ -17,15 +17,11 @@ type NavbarBrandProps = {
 export function NavbarBrand({ className, staticMark = false }: NavbarBrandProps) {
   const reduceMotion = useReducedMotion();
   const { finished } = useFirstLoad();
-  const started = useRef(staticMark);
   const [play, setPlay] = useState(staticMark);
 
-  useEffect(() => {
-    if (staticMark || started.current) return;
-    if (!finished && !reduceMotion) return;
-    started.current = true;
+  if (!play && (staticMark || finished || reduceMotion)) {
     setPlay(true);
-  }, [finished, reduceMotion, staticMark]);
+  }
 
   const instant = Boolean(reduceMotion) || staticMark;
 
