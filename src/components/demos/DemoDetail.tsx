@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Typography";
@@ -7,6 +6,7 @@ import { Magnetic } from "@/components/motion/Magnetic";
 import { CtaSection } from "@/components/ui/CtaSection";
 import { DemoCard } from "@/components/ui/DemoCard";
 import { DevicePreview } from "@/components/demos/DevicePreview";
+import { WorkImage } from "@/components/ui/WorkImage";
 import { contactInquiryPath } from "@/lib/inquiry";
 import { formatDemoPrice } from "@/lib/demos";
 import type { WebsiteDemo } from "@/types/content";
@@ -51,16 +51,12 @@ export function DemoDetail({ demo, demos }: { demo: WebsiteDemo; demos: WebsiteD
 
       <section className="bg-graphite pb-20">
         <Container>
-          <div className="relative aspect-[16/9] overflow-hidden">
-            <Image
-              src={demo.preview}
-              alt={`${demo.name} preview`}
-              fill
-              priority
-              sizes="100vw"
-              className="object-cover"
-            />
-          </div>
+          <WorkImage
+            src={demo.preview}
+            alt={`${demo.name} preview`}
+            priority
+            sizes="100vw"
+          />
         </Container>
       </section>
 

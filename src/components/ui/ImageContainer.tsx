@@ -6,21 +6,22 @@ import { revealImage } from "@/lib/motion";
 
 type ImageContainerProps = {
   className?: string;
+  /** Omit to size to the image. Pass an aspect class only for empty placeholders. */
   aspect?: string;
   children: React.ReactNode;
 };
 
 export function ImageContainer({
   className,
-  aspect = "aspect-[4/5]",
+  aspect,
   children,
 }: ImageContainerProps) {
   const reduceMotion = useReducedMotion();
 
   return (
-    <div className={cn("relative w-full max-w-full overflow-hidden bg-elevated", aspect, className)}>
+    <div className={cn("relative w-full max-w-full bg-elevated", aspect, className)}>
       <motion.div
-        className="relative h-full w-full"
+        className={cn("relative w-full", aspect ? "h-full" : "")}
         variants={revealImage}
         initial={reduceMotion ? false : "hidden"}
         whileInView="visible"

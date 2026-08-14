@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Typography";
 import { ImageContainer } from "@/components/ui/ImageContainer";
@@ -7,6 +6,7 @@ import { Reveal } from "@/components/motion/Reveal";
 import { CtaSection } from "@/components/ui/CtaSection";
 import { ProjectCard } from "@/components/ui/ProjectCard";
 import { CaseStudyHero } from "@/components/portfolio/CaseStudyHero";
+import { WorkImage } from "@/components/ui/WorkImage";
 import { getRelatedFrom, hasMedia, hasPublicText } from "@/lib/projects";
 import type { WebsiteProject } from "@/types/content";
 
@@ -126,14 +126,8 @@ export function CaseStudyView({
               {gallery.map((frame, index) => (
                 <Reveal key={`${frame.src}-${index}`}>
                   <figure>
-                    <ImageContainer aspect="aspect-[16/10]">
-                      <Image
-                        src={frame.src}
-                        alt={frame.alt || project.title}
-                        fill
-                        sizes="100vw"
-                        className="object-cover"
-                      />
+                    <ImageContainer>
+                      <WorkImage src={frame.src} alt={frame.alt || project.title} sizes="100vw" />
                     </ImageContainer>
                     {frame.caption ? (
                       <figcaption className="mt-3 font-mono text-[0.65rem] uppercase tracking-[0.18em] text-cool">

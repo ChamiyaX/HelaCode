@@ -4,11 +4,11 @@ import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Typography";
 import { ImageContainer } from "@/components/ui/ImageContainer";
 import { Reveal } from "@/components/motion/Reveal";
+import { WorkImage } from "@/components/ui/WorkImage";
 import { WorkPlaceholder } from "@/components/work/WorkCover";
 import { hasMedia, hasPublicText } from "@/lib/projects";
 import { projectPath } from "@/lib/routes";
 import type { WebsiteProject } from "@/types/content";
-import Image from "next/image";
 
 export function PortfolioFeatured({ project }: { project: WebsiteProject }) {
   const cover = hasMedia(project.cover);
@@ -25,15 +25,14 @@ export function PortfolioFeatured({ project }: { project: WebsiteProject }) {
         <article className="mt-8 grid gap-8 lg:grid-cols-12 lg:items-end">
           <Reveal className="lg:col-span-8">
             <Link href={projectPath(project.slug)} className="group block">
-              <ImageContainer aspect="aspect-[16/10] sm:aspect-[16/9]">
+              <ImageContainer aspect={cover ? undefined : "aspect-[16/10] sm:aspect-[16/9]"}>
                 {cover ? (
-                  <Image
+                  <WorkImage
                     src={project.cover}
                     alt={project.title}
-                    fill
                     priority
                     sizes="(max-width: 1024px) 100vw, 70vw"
-                    className="object-cover transition-transform duration-700 group-hover:scale-[1.03] motion-reduce:transform-none"
+                    className="transition-opacity duration-500 group-hover:opacity-95"
                   />
                 ) : (
                   <WorkPlaceholder />

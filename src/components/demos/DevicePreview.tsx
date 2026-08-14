@@ -10,19 +10,25 @@ export function DevicePreview({ src, alt }: DevicePreviewProps) {
   return (
     <div className="grid gap-6 lg:grid-cols-[1.4fr_0.7fr] lg:items-end">
       <figure>
-        <div className="overflow-hidden border border-white/[0.06] bg-graphite shadow-soft">
-          <div className="flex items-center gap-1.5 border-b border-white/10 px-3 py-2">
-            <span className="size-2 rounded-full bg-coral/80" />
-            <span className="size-2 rounded-full bg-amber/80" />
-            <span className="size-2 rounded-full bg-obsidian/40" />
-            <span className="ml-3 truncate font-mono text-[0.6rem] tracking-[0.12em] text-soft/40">
-              preview
-            </span>
+          <div className="overflow-hidden border border-white/[0.06] bg-graphite shadow-soft">
+            <div className="flex items-center gap-1.5 border-b border-white/10 px-3 py-2">
+              <span className="size-2 rounded-full bg-coral/80" />
+              <span className="size-2 rounded-full bg-amber/80" />
+              <span className="size-2 rounded-full bg-obsidian/40" />
+              <span className="ml-3 truncate font-mono text-[0.6rem] tracking-[0.12em] text-soft/40">
+                preview
+              </span>
+            </div>
+            <Image
+              src={src}
+              alt={alt}
+              width={1920}
+              height={1080}
+              sizes="(max-width: 1024px) 100vw, 70vw"
+              className="h-auto w-full"
+              style={{ width: "100%", height: "auto" }}
+            />
           </div>
-          <div className="relative aspect-[16/10]">
-            <Image src={src} alt={alt} fill sizes="(max-width: 1024px) 100vw, 70vw" className="object-cover" />
-          </div>
-        </div>
         <figcaption className="mt-3 font-mono text-[0.65rem] uppercase tracking-[0.18em] text-cool">
           Desktop
         </figcaption>
@@ -52,7 +58,7 @@ function DeviceFrame({
   return (
     <figure className={cn("w-full min-w-0", className)}>
       <div className={cn("relative overflow-hidden border border-white/[0.06] bg-graphite", aspect)}>
-        <Image src={src} alt={alt} fill sizes="240px" className="object-cover" />
+        <Image src={src} alt={alt} fill sizes="240px" className="object-contain bg-obsidian" />
       </div>
       <figcaption className="mt-2 font-mono text-[0.6rem] uppercase tracking-[0.18em] text-cool">
         {label}

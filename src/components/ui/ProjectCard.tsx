@@ -1,8 +1,8 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { ImageContainer } from "@/components/ui/ImageContainer";
 import { Caption, Heading } from "@/components/ui/Typography";
+import { WorkImage } from "@/components/ui/WorkImage";
 import { WorkPlaceholder } from "@/components/work/WorkCover";
 import { hasMedia, hasPublicText } from "@/lib/projects";
 import { projectPath } from "@/lib/routes";
@@ -66,14 +66,13 @@ export function ProjectCard({
         href={href}
         className="block min-w-0 overflow-hidden border border-white/[0.06] transition-colors duration-500 group-hover:border-gold/35"
       >
-        <ImageContainer aspect="aspect-[16/10]">
+        <ImageContainer aspect={cover ? undefined : "aspect-[16/10]"}>
           {cover ? (
-            <Image
+            <WorkImage
               src={project.cover}
               alt={project.title}
-              fill
               sizes="(max-width: 1024px) 100vw, 50vw"
-              className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03] motion-reduce:transform-none"
+              className="transition-opacity duration-500 group-hover:opacity-95"
             />
           ) : (
             <WorkPlaceholder />

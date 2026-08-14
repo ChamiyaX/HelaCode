@@ -93,7 +93,7 @@ export function ImageField({
         <img
           src={localPreview || value}
           alt="Preview"
-          className="mt-3 h-28 w-44 rounded-lg object-cover ring-1 ring-white/10"
+          className="mt-3 max-h-96 w-full max-w-2xl rounded-lg bg-black/40 object-contain ring-1 ring-white/10"
         />
       ) : null}
       {error ? <p className="mt-1 text-[12px] text-red-300">{error}</p> : null}
