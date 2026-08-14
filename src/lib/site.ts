@@ -19,7 +19,10 @@ export const siteConfig = {
     "HelaCode is Chamidu Rathnayake’s personal brand — a web developer who designs and builds websites, web applications, and digital products.",
   url: resolveSiteUrl(),
   locale: "en_LK",
-  ogImage: "/brand/helacode-og.png?v=20260814",
+  ogImage: "/brand/helacode-og.png?v=20260814c",
+  shareTitle: "HelaCode By CR",
+  shareDescription:
+    "I design and build modern websites, web applications, and digital products.",
   logo: {
     src: "/brand/helacode-official.png",
     alt: "HelaCode",

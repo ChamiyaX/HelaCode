@@ -10,6 +10,12 @@
  * Enquiry submit:
  *   - Only via POST /api/inquiry (honeypot, fill-time, IP rate limit)
  *   - Insert uses service role; anon has no insert policy
+ *   - Telegram is an extra server-side notify after a successful insert
+ *
+ * Telegram:
+ *   - Token and chat IDs from env only; never returned to the client
+ *   - Public visitors cannot trigger arbitrary Telegram sends
+ *   - Admin test: POST /api/admin/telegram (authenticated)
  *
  * Admin (auth.users row present in admin_users):
  *   - Full CRUD on content

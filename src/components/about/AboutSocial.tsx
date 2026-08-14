@@ -2,6 +2,7 @@ import { ArrowUpRight } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Typography";
 import { Reveal } from "@/components/motion/Reveal";
+import { ContactBrandIcon } from "@/components/brand/ContactIcons";
 import { getPublicCatalog } from "@/lib/data/public";
 import { getContactChannels } from "@/lib/contact";
 
@@ -32,7 +33,8 @@ export async function AboutSocial() {
                   target={profile.href.startsWith("http") ? "_blank" : undefined}
                   className="group flex items-center justify-between gap-4 py-5 text-soft"
                 >
-                  <span className="font-display text-2xl tracking-[-0.03em] sm:text-3xl group-hover:text-cyan">
+                  <span className="inline-flex items-center gap-3 font-display text-2xl tracking-[-0.03em] sm:text-3xl group-hover:text-cyan">
+                    <ContactBrandIcon name={profile.id} className="h-6 w-6 text-gold sm:h-7 sm:w-7" />
                     {profile.label}
                   </span>
                   <ArrowUpRight

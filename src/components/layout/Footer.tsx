@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { HelaCodeLogo } from "@/components/brand/HelaCodeLogo";
+import { ContactBrandIcon } from "@/components/brand/ContactIcons";
 import { Container } from "@/components/ui/Container";
 import { footerNav } from "@/lib/routes";
 import { siteConfig } from "@/lib/site";
@@ -13,9 +14,12 @@ const socialLabels: { key: keyof SocialLinks; label: string }[] = [
   { key: "whatsapp", label: "WhatsApp" },
 ];
 
+const linkClass =
+  "inline-flex min-h-11 items-center gap-2.5 text-sm text-soft hover:text-cyan [&>svg]:text-gold";
+
 export function Footer({ email, social }: { email: string; social: SocialLinks }) {
   const links = socialLabels
-    .map((item) => ({ label: item.label, href: social[item.key].trim() }))
+    .map((item) => ({ key: item.key, label: item.label, href: social[item.key].trim() }))
     .filter((item) => item.href);
   return (
     <footer className="border-t border-white/[0.06] bg-obsidian">
@@ -53,8 +57,9 @@ export function Footer({ email, social }: { email: string; social: SocialLinks }
               <li>
                 <a
                   href={`mailto:${email}`}
-                  className="inline-flex min-h-11 items-center text-sm text-soft hover:text-cyan"
+                  className={linkClass}
                 >
+                  <ContactBrandIcon name="email" />
                   {email}
                 </a>
               </li>
@@ -69,9 +74,10 @@ export function Footer({ email, social }: { email: string; social: SocialLinks }
               <li key={item.label}>
                 <a
                   href={item.href}
-                  className="inline-flex min-h-11 items-center text-sm text-soft hover:text-cyan"
+                  className={linkClass}
                   rel={item.href.startsWith("http") ? "noreferrer noopener" : undefined}
                 >
+                  <ContactBrandIcon name={item.key} />
                   {item.label}
                 </a>
               </li>

@@ -3,6 +3,7 @@ import { validateInquiry, type InquiryPayload } from "@/lib/contact";
 import { isRateLimited } from "@/lib/rate-limit";
 import { isServiceRoleConfigured, isSupabaseConfigured } from "@/lib/supabase/env";
 import { createServiceClient } from "@/lib/supabase/service";
+import { notifyEnquiryTelegram } from "@/server/cms/telegram";
 
 const MIN_FILL_MS = 2500;
 
@@ -59,24 +60,42 @@ export async function POST(request: Request) {
 
   if (isSupabaseConfigured() && isServiceRoleConfigured()) {
     const supabase = createServiceClient();
-    const { error } = await supabase.from("enquiries").insert({
-      name: payload.name,
-      email: payload.email,
-      phone: payload.phone,
-      business: payload.company,
-      website_type: payload.websiteType,
-      package: payload.package,
-      demo: payload.demo,
-      project: payload.project ?? null,
-      budget: payload.budget,
-      message: payload.description,
-      status: "New",
-    });
+    const { data, error } = await supabase
+      .from("enquiries")
+      .insert({
+        name: payload.name,
+        email: payload.email,
+        phone: payload.phone,
+        business: payload.company,
+        website_type: payload.websiteType,
+        package: payload.package,
+        demo: payload.demo,
+        project: payload.project ?? null,
+        budget: payload.budget,
+        message: payload.description,
+        status: "New",
+      })
+      .select("id, created_at")
+      .single();
     if (error) {
       return NextResponse.json(
         { ok: false, error: "The studio could not receive the brief just now. Please try again." },
         { status: 500 },
       );
+    }
+
+    const saved = data as { id?: string; created_at?: string } | null;
+    if (saved?.id) {
+      const service = [payload.websiteType, payload.package, payload.demo].filter(Boolean).join(" · ");
+      await notifyEnquiryTelegram({
+        id: saved.id,
+        name: payload.name,
+        email: payload.email,
+        phone: payload.phone,
+        service,
+        message: payload.description,
+        createdAt: saved.created_at,
+      });
     }
   } else if (isSupabaseConfigured()) {
     return NextResponse.json(

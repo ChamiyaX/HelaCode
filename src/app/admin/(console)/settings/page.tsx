@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { AdminApiError, adminJson } from "@/admin/lib/client";
 import { useAdminQuery } from "@/admin/lib/useAdminQuery";
@@ -82,6 +83,18 @@ export default function AdminSettingsPage() {
           >
             {seeding ? "Seeding…" : "Seed catalog into Supabase"}
           </button>
+        </div>
+        <div className="rounded-xl border border-white/8 bg-elevated p-5">
+          <p className="text-sm font-medium text-white">Notifications</p>
+          <p className="mt-1 text-sm text-white/50">
+            Telegram alerts for new enquiries. Admin Panel notifications are unchanged.
+          </p>
+          <Link
+            href="/admin/settings/notifications"
+            className="mt-4 inline-flex rounded-lg border border-white/12 px-3 py-2 text-[13px] text-white/80 hover:bg-white/5"
+          >
+            Telegram
+          </Link>
         </div>
         <form onSubmit={onSubmit} className="grid gap-4 rounded-xl border border-white/8 bg-elevated p-5">
           <Field label="Studio email" hint="Used as the default contact address in the CMS store.">

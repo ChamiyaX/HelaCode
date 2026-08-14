@@ -41,8 +41,8 @@ export function createMetadata({
       canonical: url,
     },
     openGraph: {
-      title: fullTitle,
-      description,
+      title: siteConfig.shareTitle,
+      description: siteConfig.shareDescription,
       url,
       siteName: siteConfig.name,
       locale: siteConfig.locale,
@@ -50,7 +50,7 @@ export function createMetadata({
       images: [
         {
           url: imageUrl,
-          alt: siteConfig.name,
+          alt: siteConfig.shareTitle,
           width: 687,
           height: 687,
           type: "image/png",
@@ -59,8 +59,8 @@ export function createMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: fullTitle,
-      description,
+      title: siteConfig.shareTitle,
+      description: siteConfig.shareDescription,
       images: [imageUrl],
     },
     robots: noIndex
@@ -98,18 +98,18 @@ export const rootMetadata: Metadata = {
     apple: `${siteConfig.logo.src}?v=${siteConfig.logo.version}`,
   },
   openGraph: {
-    title: formatTitle(siteConfig.name),
-    description: siteConfig.description,
+    title: siteConfig.shareTitle,
+    description: siteConfig.shareDescription,
     url: siteConfig.url,
     siteName: siteConfig.name,
     locale: siteConfig.locale,
     type: "website",
-    images: [{ url: siteConfig.ogImage, alt: siteConfig.name, width: 687, height: 687, type: "image/png" }],
+    images: [{ url: siteConfig.ogImage, alt: siteConfig.shareTitle, width: 687, height: 687, type: "image/png" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: formatTitle(siteConfig.name),
-    description: siteConfig.description,
+    title: siteConfig.shareTitle,
+    description: siteConfig.shareDescription,
     images: [siteConfig.ogImage],
   },
 };
