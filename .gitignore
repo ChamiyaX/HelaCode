@@ -45,6 +45,3 @@ next-env.d.ts
 .data/
 /public/uploads/*
 !/public/uploads/.gitkeep
-
-.vercel
-.env*
