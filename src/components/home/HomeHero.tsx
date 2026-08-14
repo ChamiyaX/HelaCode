@@ -21,19 +21,15 @@ export function HomeHero() {
 
   return (
     <section className="relative bg-obsidian text-soft">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden lg:hidden">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute left-0 top-16 h-40 w-40 rounded-full bg-maroon/16 blur-2xl sm:top-24 sm:h-64 sm:w-64 sm:blur-3xl" aria-hidden />
         <div className="absolute bottom-0 right-0 h-72 w-72 rounded-full bg-gold/8 blur-3xl" aria-hidden />
-        <HeroDevStage play={play} layout="field" />
-      </div>
-      <div className="pointer-events-none absolute inset-0 hidden overflow-hidden lg:block" aria-hidden>
-        <div className="absolute left-0 top-20 h-56 w-56 rounded-full bg-maroon/12 blur-3xl" />
-        <div className="absolute bottom-0 right-0 h-80 w-80 rounded-full bg-gold/7 blur-3xl" />
+        <HeroDevStage play={play} />
       </div>
 
       <Container className="relative z-10 flex min-h-[100svh] flex-col justify-center pt-[5.25rem] pb-12 sm:pt-[5.5rem] sm:pb-14 lg:pt-20 lg:pb-16 max-md:landscape:min-h-0 max-md:landscape:py-20">
-        <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-8 xl:gap-12 min-[1920px]:gap-16">
-          <div className="relative z-[2] flex max-w-[34rem] flex-col xl:max-w-[38rem]">
+        <div className="grid min-w-0 items-center gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-8 xl:gap-12 min-[1920px]:gap-16">
+          <div className="relative z-[2] flex min-w-0 max-w-[34rem] flex-col xl:max-w-[38rem]">
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={play ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
@@ -90,9 +86,7 @@ export function HomeHero() {
             </motion.div>
           </div>
 
-          <div className="relative hidden min-h-0 items-center justify-center overflow-hidden lg:flex">
-            <HeroDevStage play={play} layout="column" />
-          </div>
+          <div className="relative hidden min-h-[clamp(18rem,42vw,32rem)] lg:block" aria-hidden />
         </div>
       </Container>
     </section>

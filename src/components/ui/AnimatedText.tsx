@@ -27,11 +27,11 @@ export function AnimatedText({
   const Tag = motion[as];
 
   return (
-    <Tag className={cn("flex flex-wrap gap-x-[0.32em] overflow-visible", className)} aria-label={text}>
+    <Tag className={cn("flex flex-wrap items-baseline gap-x-[0.32em] overflow-visible", className)} aria-label={text}>
       {words.map((word, index) => (
         <motion.span
           key={`${word}-${index}`}
-          className="inline-block overflow-visible"
+          className="inline-block overflow-visible pb-[0.18em]"
           initial={{ opacity: 0, y: 14 }}
           animate={play ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
           transition={{

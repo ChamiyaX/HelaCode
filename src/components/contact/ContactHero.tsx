@@ -14,13 +14,13 @@ export function ContactHero({ note }: { note?: string }) {
         </p>
         <AnimatedText
           as="h1"
-          text="Let’s build something worth using."
+          text="Have a project in mind?"
           className="display-hero max-w-4xl font-display text-soft"
         />
         <Reveal delay={0.1}>
           <p className="max-w-xl text-lg leading-relaxed text-soft/70 sm:text-xl">
             {note ??
-              "Tell me about the idea. A short brief is enough — what it is, who it is for, and what you want people to do."}
+              "Let’s talk about what you’re looking to build."}
           </p>
         </Reveal>
       </Container>

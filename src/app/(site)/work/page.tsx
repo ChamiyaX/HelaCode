@@ -21,7 +21,7 @@ export default function WorkPage() {
       <CtaSection
         eyebrow="Need something like this?"
         title="Here is what I can build for you."
-        description="If a project or demo here is close to what you need, the next step is choosing the kind of work — then a starting package."
+        description="If a project or demo here is close to what you need, the next step is services — then a starting package."
         ctaLabel="See services"
         ctaHref="/services"
         showPackagesLink={false}

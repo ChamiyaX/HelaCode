@@ -13,27 +13,27 @@ const chips = [
 ] as const;
 
 const snippets = [
-  { text: "<HelloWorld />", top: "8%", left: "6%", dx: "8px", dy: "-10px", dd: "13s", fo: 0.2, ft: 0.4, show: "sm" },
-  { text: "const build = () => {}", top: "18%", left: "62%", dx: "-7px", dy: "8px", dd: "16s", fo: 0.1, ft: 0.22, show: "lg", blur: true },
-  { text: "{ creativity: true }", top: "78%", left: "8%", dx: "6px", dy: "9px", dd: "14.5s", fo: 0.16, ft: 0.32, show: "md" },
-  { text: "npm run build", top: "84%", left: "58%", dx: "-5px", dy: "-8px", dd: "15s", fo: 0.12, ft: 0.26, show: "lg" },
+  { text: "<HelloWorld />", top: "8%", left: "6%", dx: "8px", dy: "-10px", dd: "13s", fo: 0.2, ft: 0.4 },
+  { text: "const build = () => {}", top: "18%", left: "62%", dx: "-7px", dy: "8px", dd: "16s", fo: 0.1, ft: 0.22, blur: true },
+  { text: "{ creativity: true }", top: "78%", left: "8%", dx: "6px", dy: "9px", dd: "14.5s", fo: 0.16, ft: 0.32 },
+  { text: "npm run build", top: "84%", left: "58%", dx: "-5px", dy: "-8px", dd: "15s", fo: 0.12, ft: 0.26 },
 ] as const;
 
 const symbols = [
-  { text: "{ }", top: "12%", left: "40%", dx: "5px", dy: "-8px", dd: "11s", show: "always" },
-  { text: "</>", top: "62%", left: "86%", dx: "-6px", dy: "7px", dd: "13s", show: "always" },
-  { text: "( )", top: "86%", left: "36%", dx: "4px", dy: "6px", dd: "15s", show: "sm" },
-  { text: "[ ]", top: "28%", left: "4%", dx: "7px", dy: "-5px", dd: "12.5s", show: "md" },
-  { text: "_", top: "44%", left: "90%", dx: "-4px", dy: "8px", dd: "10s", show: "lg" },
+  { text: "{ }", top: "12%", left: "40%", dx: "5px", dy: "-8px", dd: "11s" },
+  { text: "</>", top: "62%", left: "86%", dx: "-6px", dy: "7px", dd: "13s" },
+  { text: "( )", top: "86%", left: "36%", dx: "4px", dy: "6px", dd: "15s" },
+  { text: "[ ]", top: "28%", left: "4%", dx: "7px", dy: "-5px", dd: "12.5s" },
+  { text: "_", top: "44%", left: "90%", dx: "-4px", dy: "8px", dd: "10s" },
 ] as const;
 
 const particles = [
-  { top: "16%", left: "24%", ix: "18px", iy: "22px", id: "9s", kind: "inward", show: "sm" },
-  { top: "30%", left: "80%", ix: "-16px", iy: "10px", id: "11s", kind: "inward", show: "sm" },
-  { top: "70%", left: "18%", ix: "20px", iy: "-14px", id: "10s", kind: "drift", show: "md" },
-  { top: "76%", left: "74%", ix: "-14px", iy: "-16px", id: "12s", kind: "inward", show: "lg" },
-  { top: "48%", left: "92%", px: "-6px", py: "10px", pd: "8.8s", kind: "drift", show: "lg" },
-  { top: "22%", left: "52%", px: "5px", py: "-9px", pd: "7.4s", kind: "drift", show: "md" },
+  { top: "16%", left: "24%", ix: "18px", iy: "22px", id: "9s", kind: "inward" },
+  { top: "30%", left: "80%", ix: "-16px", iy: "10px", id: "11s", kind: "inward" },
+  { top: "70%", left: "18%", ix: "20px", iy: "-14px", id: "10s", kind: "drift", px: "6px", py: "12px", pd: "10s" },
+  { top: "76%", left: "74%", ix: "-14px", iy: "-16px", id: "12s", kind: "inward" },
+  { top: "48%", left: "92%", px: "-6px", py: "10px", pd: "8.8s", kind: "drift" },
+  { top: "22%", left: "52%", px: "5px", py: "-9px", pd: "7.4s", kind: "drift" },
 ] as const;
 
 const stream = ["01", "10", "<>", "{}", "01", "10"] as const;
@@ -58,13 +58,7 @@ const bursts = [
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
-export function HeroDevStage({
-  play = true,
-  layout = "field",
-}: {
-  play?: boolean;
-  layout?: "field" | "column";
-}) {
+export function HeroDevStage({ play = true }: { play?: boolean }) {
   const reduceMotion = useReducedMotion();
   const backRef = useRef<HTMLDivElement>(null);
   const midRef = useRef<HTMLDivElement>(null);
@@ -114,10 +108,11 @@ export function HeroDevStage({
     const fore = foreRef.current;
     if (!back || !mid || !fore) return undefined;
 
-    const fine = window.matchMedia("(pointer: fine) and (min-width: 1024px)");
+    const fine = window.matchMedia("(pointer: fine)");
     if (!fine.matches) return undefined;
 
     const onMove = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
       const x = event.clientX / window.innerWidth - 0.5;
       const y = event.clientY / window.innerHeight - 0.5;
       back.style.transform = `translate3d(${x * -4}px, ${y * -3}px, 0)`;
@@ -133,20 +128,8 @@ export function HeroDevStage({
   const tween = reduceMotion ? undefined : "transform 1.4s cubic-bezier(0.22, 1, 0.36, 1)";
 
   return (
-    <div
-      className={cn(
-        "pointer-events-none overflow-hidden",
-        layout === "column" ? "relative h-full w-full" : "absolute inset-0",
-      )}
-    >
-      <div
-        className={cn(
-          "helacode-hero-stage",
-          layout === "column"
-            ? "relative mx-auto aspect-square w-full max-w-[min(100%,24rem)] min-[1366px]:max-w-[28rem] min-[1920px]:max-w-[32rem]"
-            : "absolute -right-10 top-10 w-[min(78vw,20rem)] sm:-right-6 sm:top-14 sm:w-[22rem]",
-        )}
-      >
+    <div className="helacode-hero-stage-slot">
+      <div className="helacode-hero-stage relative aspect-square w-full">
         <motion.div
           className={cn(
             "helacode-bg-float relative aspect-square w-full",
@@ -169,7 +152,7 @@ export function HeroDevStage({
 
             <div
               className={cn(
-                "helacode-bg-stream absolute right-[8%] top-[10%] hidden font-mono text-[0.55rem] leading-5 tracking-[0.18em] text-soft/20 lg:block",
+                "helacode-bg-stream absolute right-[8%] top-[10%] font-mono text-[0.55rem] leading-5 tracking-[0.18em] text-soft/20",
                 reduceMotion && "[animation:none] opacity-20",
               )}
             >
@@ -183,9 +166,6 @@ export function HeroDevStage({
                 key={`${item.text}-${item.top}`}
                 className={cn(
                   "helacode-bg-drift helacode-bg-softfade absolute font-mono text-[0.7rem] text-soft/30",
-                  item.show === "sm" && "hidden sm:block",
-                  item.show === "md" && "hidden md:block",
-                  item.show === "lg" && "hidden lg:block",
                   reduceMotion && "[animation:none]",
                 )}
                 style={{
@@ -208,9 +188,6 @@ export function HeroDevStage({
                 className={cn(
                   "absolute size-1 rounded-full bg-gold/45",
                   dot.kind === "inward" ? "helacode-bg-inward" : "helacode-bg-particle",
-                  dot.show === "lg" && "hidden lg:block",
-                  dot.show === "md" && "hidden md:block",
-                  dot.show === "sm" && "hidden sm:block",
                   reduceMotion && "[animation:none] opacity-25",
                 )}
                 style={{
@@ -234,9 +211,6 @@ export function HeroDevStage({
                 className={cn(
                   "helacode-bg-drift helacode-bg-softfade absolute font-mono text-[0.58rem] tracking-wide text-soft/40",
                   "blur" in item && item.blur && "blur-[0.4px] text-soft/25",
-                  item.show === "sm" && "max-sm:hidden",
-                  item.show === "md" && "max-md:hidden",
-                  item.show === "lg" && "max-lg:hidden",
                   reduceMotion && "[animation:none]",
                 )}
                 style={{
@@ -254,11 +228,7 @@ export function HeroDevStage({
               </span>
             ))}
 
-            <svg
-              className="absolute inset-0 hidden h-full w-full md:block"
-              viewBox="0 0 100 100"
-              fill="none"
-            >
+            <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" fill="none">
               <path
                 className={cn("helacode-bg-line", reduceMotion && "[animation:none]")}
                 d="M22 26 C 34 34, 42 42, 48 48"
@@ -284,7 +254,7 @@ export function HeroDevStage({
 
             <div
               className={cn(
-                "helacode-bg-drift helacode-bg-softfade absolute left-[8%] top-[54%] hidden w-[7.4rem] rounded-md border border-white/[0.06] bg-[#151217]/30 px-2 py-1.5 font-mono text-[0.5rem] leading-4 text-soft/35 md:block",
+                "helacode-bg-drift helacode-bg-softfade absolute left-[8%] top-[54%] w-[7.4rem] rounded-md border border-white/[0.06] bg-[#151217]/30 px-2 py-1.5 font-mono text-[0.5rem] leading-4 text-soft/35",
                 reduceMotion && "[animation:none]",
               )}
               style={{
@@ -303,7 +273,7 @@ export function HeroDevStage({
 
             <div
               className={cn(
-                "helacode-bg-drift helacode-bg-softfade absolute right-[4%] top-[62%] hidden w-[8.2rem] rounded-md border border-white/[0.05] bg-transparent px-2 py-1.5 font-mono text-[0.48rem] leading-4 text-soft/30 lg:block",
+                "helacode-bg-drift helacode-bg-softfade absolute right-[4%] top-[62%] w-[8.2rem] rounded-md border border-white/[0.05] bg-transparent px-2 py-1.5 font-mono text-[0.48rem] leading-4 text-soft/30",
                 reduceMotion && "[animation:none]",
               )}
               style={{
@@ -322,7 +292,7 @@ export function HeroDevStage({
 
             <span
               className={cn(
-                "helacode-bg-cursor absolute left-[36%] top-[20%] hidden font-mono text-[0.7rem] text-gold/50 md:block",
+                "helacode-bg-cursor absolute left-[36%] top-[20%] font-mono text-[0.7rem] text-gold/50",
                 reduceMotion && "[animation:none] opacity-40",
               )}
             >
@@ -348,7 +318,7 @@ export function HeroDevStage({
 
             <div
               className={cn(
-                "helacode-bg-scan absolute left-1/2 top-1/2 hidden h-px w-[70%] bg-gradient-to-r from-transparent via-gold/35 to-transparent md:block",
+                "helacode-bg-scan absolute left-1/2 top-1/2 h-px w-[70%] bg-gradient-to-r from-transparent via-gold/35 to-transparent",
                 reduceMotion && "[animation:none] opacity-0",
               )}
             />
@@ -357,7 +327,7 @@ export function HeroDevStage({
               {chips.map((chip) => (
                 <motion.div
                   key={chip.label}
-                  className={cn("absolute inset-0", chip.layer === "far" && "max-md:hidden")}
+                  className="absolute inset-0"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: chip.layer === "near" ? 1 : 0.62 }}
                   transition={{ duration: 1.05, delay: chip.delay, ease }}
@@ -398,11 +368,11 @@ export function HeroDevStage({
             >
               <div
                 className={cn(
-                  "helacode-orbit-core flex size-[4.25rem] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-maroon/30 bg-[#151217]/60 shadow-[0_0_28px_rgba(139,30,63,0.18)] sm:size-[5rem]",
+                  "helacode-orbit-core flex size-[clamp(3.5rem,9vw,5rem)] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-maroon/30 bg-[#151217]/60 shadow-[0_0_28px_rgba(139,30,63,0.18)]",
                   reduceMotion && "[animation:none]",
                 )}
               >
-                <span className="font-mono text-lg tracking-tight text-gold/75 sm:text-xl">{"</>"}</span>
+                <span className="font-mono text-[clamp(1rem,2.4vw,1.25rem)] tracking-tight text-gold/75">{"</>"}</span>
               </div>
             </motion.div>
 
@@ -432,7 +402,7 @@ export function HeroDevStage({
 
           <button
             type="button"
-            className="pointer-events-auto absolute left-1/2 top-1/2 z-30 size-[4.75rem] -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full bg-transparent transition-[box-shadow] duration-300 hover:shadow-[0_0_0_1px_rgba(217,164,65,0.22)] sm:size-[5.25rem]"
+            className="pointer-events-auto absolute left-1/2 top-1/2 z-30 size-[clamp(3.75rem,10vw,5.25rem)] -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full bg-transparent transition-[box-shadow] duration-300 hover:shadow-[0_0_0_1px_rgba(217,164,65,0.22)]"
             aria-label="Playful developer visual"
             onClick={poke}
           />

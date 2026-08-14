@@ -21,7 +21,7 @@
  *   - Proxy blocks /admin
  */
 export const permissionMatrix = {
-  publicRead: ["projects", "demos", "packages", "services", "profiles", "social_links", "site_settings"],
+  publicRead: ["projects", "demos", "packages", "services", "profiles", "social_links", "site_settings", "portfolio_stats"],
   adminOnly: ["enquiries", "admin_users"],
   enquiryPath: "/api/inquiry",
 } as const;

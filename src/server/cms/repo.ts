@@ -23,6 +23,17 @@ import {
 } from "@/lib/data/mappers";
 import type { AboutContent, ActivityItem, DashboardPayload, EnquiryStatus, SocialLinks } from "@/types/cms";
 import type { StudioService, WebsiteDemo, WebsitePackage, WebsiteProject } from "@/types/content";
+import {
+  defaultPortfolioStats,
+  normalizePortfolioStats,
+  validatePortfolioStats,
+  type PortfolioStat,
+} from "@/lib/stats";
+import {
+  normalizeWhatsAppButton,
+  validateWhatsAppButton,
+  type WhatsAppButtonConfig,
+} from "@/lib/whatsapp";
 
 async function adminClient() {
   return createSupabaseServerClient();
@@ -447,4 +458,202 @@ export async function getDashboard(): Promise<DashboardPayload> {
     recentActivity,
     recentEnquiries: enquiries.slice(0, 5),
   };
+}
+
+function missingSchema(error: { message?: string; code?: string } | null) {
+  if (!error) return false;
+  const message = error.message ?? "";
+  return (
+    error.code === "42P01" ||
+    error.code === "PGRST205" ||
+    error.code === "42703" ||
+    /does not exist|schema cache|could not find/i.test(message)
+  );
+}
+
+function statsWrite(item: PortfolioStat) {
+  return {
+    key: item.key,
+    label: item.label.trim(),
+    value: item.value.trim(),
+    suffix: item.suffix,
+    icon: item.icon,
+    enabled: item.enabled,
+    sort_order: item.sortOrder,
+  };
+}
+
+async function readStatsFromSocial(supabase: Awaited<ReturnType<typeof adminClient>>) {
+  const { data, error } = await supabase
+    .from("social_links")
+    .select("platform, url, sort_order")
+    .like("platform", "stat_%");
+  if (error || !data?.length) return null;
+  const rows = data.map((row) => {
+    try {
+      const parsed = JSON.parse(row.url) as Record<string, unknown>;
+      return {
+        ...parsed,
+        key: String(row.platform).replace(/^stat_/, ""),
+        sortOrder: row.sort_order,
+      };
+    } catch {
+      return null;
+    }
+  });
+  return normalizePortfolioStats(rows.filter(Boolean));
+}
+
+async function writeStatsToSocial(supabase: Awaited<ReturnType<typeof adminClient>>, stats: PortfolioStat[]) {
+  for (const item of stats) {
+    const { error } = await supabase.from("social_links").upsert(
+      {
+        platform: `stat_${item.key}`,
+        url: JSON.stringify({
+          label: item.label,
+          value: item.value,
+          suffix: item.suffix,
+          icon: item.icon,
+          enabled: item.enabled,
+        }),
+        sort_order: 100 + item.sortOrder,
+      },
+      { onConflict: "platform" },
+    );
+    if (error && !missingSchema(error)) throwIf(error);
+  }
+}
+
+async function readStatsFromSettings(supabase: Awaited<ReturnType<typeof adminClient>>) {
+  const { data, error } = await supabase.from("site_settings").select("portfolio_stats").limit(1).maybeSingle();
+  if (error || !data) return null;
+  return normalizePortfolioStats((data as { portfolio_stats?: unknown }).portfolio_stats);
+}
+
+async function writeStatsToSettings(supabase: Awaited<ReturnType<typeof adminClient>>, stats: PortfolioStat[]) {
+  const { data: existing } = await supabase.from("site_settings").select("id").limit(1).maybeSingle();
+  if (existing?.id) {
+    const { error } = await supabase
+      .from("site_settings")
+      .update({ portfolio_stats: stats })
+      .eq("id", existing.id);
+    if (error && !missingSchema(error)) throwIf(error);
+    return;
+  }
+  const { error } = await supabase.from("site_settings").insert({ studio_email: "", portfolio_stats: stats });
+  if (error && !missingSchema(error)) throwIf(error);
+}
+
+export async function getPortfolioStats(): Promise<PortfolioStat[]> {
+  const supabase = await adminClient();
+  const { data, error } = await supabase.from("portfolio_stats").select("*").order("sort_order", { ascending: true });
+
+  if (!error && data?.length) {
+    return normalizePortfolioStats(data);
+  }
+
+  if (!error && !data?.length) {
+    const seeded = normalizePortfolioStats(defaultPortfolioStats);
+    for (const item of seeded) {
+      const { error: insertError } = await supabase.from("portfolio_stats").upsert(statsWrite(item), { onConflict: "key" });
+      throwIf(insertError);
+    }
+    await writeStatsToSettings(supabase, seeded);
+    await writeStatsToSocial(supabase, seeded);
+    return seeded;
+  }
+
+  const fromSettings = await readStatsFromSettings(supabase);
+  if (fromSettings?.some((item) => item.value.trim())) return fromSettings;
+  const fromSocial = await readStatsFromSocial(supabase);
+  if (fromSocial?.some((item) => item.value.trim())) return fromSocial;
+  return normalizePortfolioStats(defaultPortfolioStats);
+}
+
+export async function savePortfolioStats(input: unknown) {
+  const message = validatePortfolioStats(input);
+  if (message) throw new Error(message);
+  const stats = normalizePortfolioStats(input).map((item, index) => ({
+    ...item,
+    sortOrder: index + 1,
+  }));
+
+  const supabase = await adminClient();
+  const { error } = await supabase.from("portfolio_stats").select("key").limit(1);
+
+  if (!error) {
+    for (const item of stats) {
+      const { error: writeError } = await supabase
+        .from("portfolio_stats")
+        .upsert(statsWrite(item), { onConflict: "key" });
+      throwIf(writeError);
+    }
+  } else if (!missingSchema(error)) {
+    throwIf(error);
+  }
+
+  await writeStatsToSettings(supabase, stats);
+  await writeStatsToSocial(supabase, stats);
+  return afterPublicWrite(stats);
+}
+
+const WA_STORE_KEY = "wa_float";
+
+async function readWhatsAppStore(supabase: Awaited<ReturnType<typeof adminClient>>) {
+  const { data: settings } = await supabase.from("site_settings").select("whatsapp_button").limit(1).maybeSingle();
+  const fromSettings = (settings as { whatsapp_button?: unknown } | null)?.whatsapp_button;
+
+  const { data: row } = await supabase
+    .from("social_links")
+    .select("url")
+    .eq("platform", WA_STORE_KEY)
+    .maybeSingle();
+  let fromLink: unknown = null;
+  if (row?.url) {
+    try {
+      fromLink = JSON.parse(row.url);
+    } catch {
+      fromLink = null;
+    }
+  }
+
+  const stored =
+    fromSettings && typeof fromSettings === "object" && Object.keys(fromSettings as object).length > 0
+      ? fromSettings
+      : fromLink;
+  const social = await getSocial();
+  return normalizeWhatsAppButton(stored, social.whatsapp);
+}
+
+export async function getWhatsAppButton(): Promise<WhatsAppButtonConfig> {
+  const supabase = await adminClient();
+  return readWhatsAppStore(supabase);
+}
+
+export async function saveWhatsAppButton(input: unknown) {
+  const message = validateWhatsAppButton(input);
+  if (message) throw new Error(message);
+  const config = normalizeWhatsAppButton(input);
+  const supabase = await adminClient();
+
+  const { data: existing } = await supabase.from("site_settings").select("id").limit(1).maybeSingle();
+  if (existing?.id) {
+    const { error } = await supabase
+      .from("site_settings")
+      .update({ whatsapp_button: config })
+      .eq("id", existing.id);
+    if (error && !missingSchema(error)) throwIf(error);
+  }
+
+  const { error: linkError } = await supabase.from("social_links").upsert(
+    {
+      platform: WA_STORE_KEY,
+      url: JSON.stringify(config),
+      sort_order: 90,
+    },
+    { onConflict: "platform" },
+  );
+  if (linkError && !missingSchema(linkError)) throwIf(linkError);
+
+  return afterPublicWrite(config);
 }

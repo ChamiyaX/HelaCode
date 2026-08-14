@@ -19,7 +19,7 @@ export function ServicesHero() {
         />
         <Reveal delay={0.1}>
           <p className="max-w-xl text-lg leading-relaxed text-soft/70 sm:text-xl">
-            Websites, applications, and integrations — scoped to the job, not a generic list.
+            Websites, applications, and integrations — scoped to what you need.
           </p>
         </Reveal>
       </Container>

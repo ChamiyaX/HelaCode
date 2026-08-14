@@ -20,7 +20,7 @@ export default function ServicesPage() {
       <CtaSection
         eyebrow="Choose how you want to start"
         title="Clear packages. Room to go custom."
-        description="Starter, Professional, Premium, or a build shaped around your brief."
+        description="Starter, Professional, Premium, or a custom build around your requirements."
         ctaLabel="See packages"
         ctaHref="/packages"
         showPackagesLink={false}

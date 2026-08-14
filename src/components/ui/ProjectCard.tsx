@@ -33,6 +33,8 @@ export function ProjectCard({
   const href = projectPath(project.slug);
   const meta = metaLine(project);
   const cover = hasMedia(project.cover);
+  const siteUrl = project.liveUrl || project.projectUrl;
+  const siteExternal = Boolean(siteUrl?.startsWith("http"));
 
   if (variant === "compact") {
     return (
@@ -101,12 +103,12 @@ export function ProjectCard({
             View Project
             <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transform-none" aria-hidden />
           </Link>
-          {project.liveUrl ? (
+          {siteUrl ? (
             <Link
-              href={project.liveUrl}
+              href={siteUrl}
               className="inline-flex min-h-11 items-center text-sm text-soft/70 hover:text-cyan"
-              rel={project.liveUrl.startsWith("http") ? "noreferrer noopener" : undefined}
-              target={project.liveUrl.startsWith("http") ? "_blank" : undefined}
+              rel={siteExternal ? "noreferrer noopener" : undefined}
+              target={siteExternal ? "_blank" : undefined}
             >
               Live website
             </Link>

@@ -35,23 +35,23 @@ export const aboutProfile = {
   portraitAlt: "Chamidu Rathnayake, the person behind HelaCode",
   availability: "[Availability — e.g. Open for new website projects]",
   whatIDo:
-    "I design and develop modern websites, web applications, and digital products — turning ideas into things people can actually use.",
+    "I design and build modern websites, web applications, and digital experiences that are practical, fast, and easy to use.",
   careAbout:
-    "Work that looks considered, stays practical, and keeps improving. I care about usability, visual strength, and code I can maintain.",
+    "Clean design, useful functionality, and code I can maintain. I care about sites that look good and actually work.",
   biography:
-    "I’m Chamidu, the person behind HelaCode. I build with technology — websites and web apps first, with AI experiments and electronics never far from the desk. My focus is modern digital experiences that are visually strong, practical, and easy to use.",
+    "I’m Chamidu — the person behind HelaCode. I build websites and web applications with a focus on clean design, useful functionality, and a smooth user experience. I enjoy turning ideas into working digital products and learning new technologies through real projects.",
 } as const;
 
 export const aboutStory = {
-  lead: "HelaCode is my name for the work: code, design, technology, and the curiosity to turn an idea into a working product.",
-  body: "I don’t just write code. I enjoy the whole path — understanding the idea, shaping the interface, building the system, and shipping something real. I’m constantly exploring better ways to do that, including AI-assisted development where it genuinely speeds up the craft.",
+  lead: "HelaCode is my personal brand for the work I do: websites, web apps, and the tools around them.",
+  body: "I like the full process — understanding the idea, designing the interface, building the product, and putting it online. I use modern tools, including AI, when they help me work faster and keep quality high.",
   personal:
-    "I learn by making. Some days that is a website. Other days it is an API, a small automation, or an electronics experiment. Gaming and PC hardware sit in the background as personal interests — not the professional identity.",
+    "I learn by building. Some days that is a website. Other days it is an API, a small automation, or a hardware experiment.",
 } as const;
 
 export const beyondWeb = {
-  title: "Beyond the Web",
-  lead: "Technology for me is not only browsers. I also experiment with electronics and embedded projects — a quieter part of how I learn.",
+  title: "Hardware & IoT",
+  lead: "Hardware and IoT projects alongside my web development work.",
   items: [
     "Arduino",
     "ESP32",
@@ -99,7 +99,7 @@ export const experience: ExperienceEntry[] = [
     role: "Web Developer & Creator",
     company: "HelaCode",
     description:
-      "Designing and building websites, web applications, and technology experiments under my personal brand.",
+      "I design and build websites, web applications, and related projects under HelaCode.",
   },
   {
     date: "[Years]",
@@ -112,19 +112,19 @@ export const experience: ExperienceEntry[] = [
 export const philosophy = [
   {
     title: "Build practical things.",
-    body: "Start with an idea. Turn it into a working product. If it isn’t usable, it isn’t finished.",
+    body: "Start with the idea. Ship something people can actually use.",
   },
   {
-    title: "Make the interface visually strong.",
-    body: "People feel a product before they understand it. Type, space, and motion should earn their place.",
+    title: "Keep the interface clear.",
+    body: "Type, space, and motion should help people understand the product — not get in the way.",
   },
   {
     title: "Keep the code maintainable.",
-    body: "Modern tools where they make sense. Clear structure so the product can improve instead of being rewritten.",
+    body: "Use modern tools where they help. Keep the structure clear so the product can grow.",
   },
   {
-    title: "Keep experimenting.",
-    body: "Curiosity is part of the craft — new technologies, better workflows, and a habit of shipping the next version.",
+    title: "Keep learning.",
+    body: "New tools and better workflows matter — as long as they end in something shipped.",
   },
 ] as const;
 
@@ -132,32 +132,32 @@ export const approach = [
   {
     n: "01",
     title: "Discover",
-    body: "Understand the idea and what the product actually has to do.",
+    body: "Understand the idea and what the product needs to do.",
   },
   {
     n: "02",
     title: "Plan",
-    body: "Structure the product and the experience before the build gets precious.",
+    body: "Structure the pages, features, and user flow before the build.",
   },
   {
     n: "03",
     title: "Design",
-    body: "Set the visual direction and the interface people will live in.",
+    body: "Set the look and the interface people will use.",
   },
   {
     n: "04",
     title: "Build",
-    body: "Develop the real thing — pages, logic, and the systems underneath.",
+    body: "Develop the pages, logic, and systems behind them.",
   },
   {
     n: "05",
     title: "Test",
-    body: "Improve responsiveness, performance, and reliability until it feels solid.",
+    body: "Check responsiveness, speed, and reliability.",
   },
   {
     n: "06",
     title: "Launch",
-    body: "Deploy, keep it running, and continue improving after it is live.",
+    body: "Put it live and keep improving it after launch.",
   },
 ] as const;
 

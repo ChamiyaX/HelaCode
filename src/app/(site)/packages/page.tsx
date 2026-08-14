@@ -20,7 +20,7 @@ export default function PackagesPage() {
       <CtaSection
         eyebrow="Ready?"
         title="Let’s build it."
-        description="Tell me about the brand and the job the website has to do. I will recommend a starting point if you are unsure."
+        description="Tell me about your brand and what the website needs to do. I’ll recommend a starting point if you’re unsure."
         ctaLabel="Let’s Talk"
         ctaHref="/contact"
         showPackagesLink={false}

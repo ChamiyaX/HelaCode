@@ -17,9 +17,9 @@ type CtaSectionProps = {
 
 export function CtaSection({
   eyebrow = "Work with me",
-  title = "If this site feels like the standard you want, let’s build yours.",
-  description = "Share the idea. I’ll help turn it into a website people can use.",
-  ctaLabel = "Request a website",
+  title = "Have a project in mind?",
+  description = "Let’s talk about what you’re looking to build.",
+  ctaLabel = "Let’s Talk",
   ctaHref = "/contact",
   showPackagesLink = true,
   className,

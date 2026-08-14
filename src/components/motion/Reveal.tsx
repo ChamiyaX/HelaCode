@@ -7,10 +7,11 @@ import { cn } from "@/lib/cn";
 type RevealProps = {
   className?: string;
   delay?: number;
+  duration?: number;
   children: React.ReactNode;
 };
 
-export function Reveal({ className, delay = 0, children }: RevealProps) {
+export function Reveal({ className, delay = 0, duration, children }: RevealProps) {
   const reduceMotion = useReducedMotion();
 
   return (
@@ -21,7 +22,9 @@ export function Reveal({ className, delay = 0, children }: RevealProps) {
       whileInView="visible"
       viewport={{ once: true, amount: 0.16, margin: "0px 0px -8% 0px" }}
       transition={
-        reduceMotion ? reducedMotionTransition : { ...transitions.fade, delay }
+        reduceMotion
+          ? reducedMotionTransition
+          : { ...transitions.fade, delay, duration: duration ?? transitions.fade.duration }
       }
     >
       {children}

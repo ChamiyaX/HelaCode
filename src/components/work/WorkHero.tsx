@@ -18,7 +18,7 @@ export function WorkHero() {
         />
         <Reveal delay={0.1}>
           <p className="max-w-xl text-lg leading-relaxed text-soft/70 sm:text-xl">
-            Each piece is published only when it is real. Empty slots are waiting for the next site.
+            Projects and demos I have published. More will appear here as I ship them.
           </p>
         </Reveal>
       </Container>

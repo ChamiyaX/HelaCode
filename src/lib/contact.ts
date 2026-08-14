@@ -84,7 +84,7 @@ export function validateInquiry(payload: InquiryPayload) {
     return "Please add a valid email.";
   }
   if (!payload.description.trim() || payload.description.trim().length < 12) {
-    return "A short project description helps me reply with intent.";
+    return "Please add a short note about the project.";
   }
   return null;
 }

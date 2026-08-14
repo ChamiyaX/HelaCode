@@ -4,6 +4,7 @@ import { demos } from "@/lib/demos";
 import { packages } from "@/lib/packages";
 import { projects } from "@/lib/projects";
 import { services } from "@/lib/services";
+import { defaultPortfolioStats } from "@/lib/stats";
 import { siteConfig } from "@/lib/site";
 import { isServiceRoleConfigured } from "@/lib/supabase/env";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -123,6 +124,24 @@ export async function POST() {
       .from("services")
       .upsert({ ...serviceWrite(service), sort_order: index }, { onConflict: "slug" });
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  const { data: existingStats } = await supabase.from("portfolio_stats").select("key");
+  if (!existingStats?.length) {
+    for (const item of defaultPortfolioStats) {
+      await supabase.from("portfolio_stats").upsert(
+        {
+          key: item.key,
+          label: item.label,
+          value: item.value,
+          suffix: item.suffix,
+          icon: item.icon,
+          enabled: item.enabled,
+          sort_order: item.sortOrder,
+        },
+        { onConflict: "key" },
+      );
+    }
   }
 
   revalidatePublicSite();

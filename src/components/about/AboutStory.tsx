@@ -16,7 +16,7 @@ export async function AboutStory() {
             My story
           </p>
           <Heading as="h2" size="lg" className="mt-4">
-            How I got here — and how I work.
+            How I got here, and how I work.
           </Heading>
         </Reveal>
         <div className="space-y-6 text-lg leading-relaxed text-cool lg:col-span-8">

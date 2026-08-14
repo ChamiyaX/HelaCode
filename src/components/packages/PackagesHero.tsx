@@ -19,7 +19,7 @@ export function PackagesHero() {
         />
         <Reveal delay={0.1}>
           <p className="max-w-xl text-lg leading-relaxed text-soft/70 sm:text-xl">
-            Starting points for a website. Pricing is set per project — nothing here is a made-up number.
+            Starting points for a website. Choose a package that fits your project.
           </p>
         </Reveal>
       </Container>

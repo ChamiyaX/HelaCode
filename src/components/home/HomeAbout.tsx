@@ -9,7 +9,9 @@ import { isPlaceholder } from "@/lib/about";
 export async function HomeAbout() {
   const { about } = await getPublicCatalog();
   const firstName = about.name.split(" ")[0] || "Chamidu";
-  const story = !isPlaceholder(about.biography) ? about.biography : about.whatIDo;
+  const heading = `I’m ${firstName} — the person behind HelaCode.`;
+  const raw = !isPlaceholder(about.biography) ? about.biography : about.whatIDo;
+  const story = raw.startsWith(heading) ? raw.slice(heading.length).trim() : raw;
 
   return (
     <section className="relative py-16 sm:py-20 lg:py-24 xl:py-28">

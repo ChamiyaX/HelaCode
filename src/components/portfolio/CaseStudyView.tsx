@@ -191,7 +191,7 @@ export function CaseStudyView({
         <section className="border-t border-white/[0.06] py-16 sm:py-24">
           <Container>
             <p className="font-mono text-[0.65rem] uppercase tracking-[0.22em] text-cyan">
-              Further work
+              More work
             </p>
             <div className="mt-10 grid gap-10 lg:grid-cols-2">
               {related.map((item) => (

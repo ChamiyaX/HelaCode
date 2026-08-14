@@ -15,10 +15,10 @@ export async function ContactChannels() {
           Direct
         </p>
         <Heading as="h2" size="md" className="mt-4">
-          Prefer another door.
+          Other ways to reach me.
         </Heading>
         <p className="mt-3 text-sm leading-relaxed text-cool">
-          Use the form, or reach me on a channel below when it is listed.
+          Use the form, or contact me on a channel below when it is listed.
         </p>
       </Reveal>
       <ul className="mt-8 divide-y divide-white/[0.06] border-y border-white/[0.06]">

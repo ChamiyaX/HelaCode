@@ -38,13 +38,13 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
     : undefined;
 
   const note = selectedDemo
-    ? `You chose ${selectedDemo.name}. Tell me about the brand and we will make it yours.`
+    ? `You chose ${selectedDemo.name}. Tell me about your brand and what you want to change.`
     : selectedPackage
-      ? `You selected ${selectedPackage.name}. Add a few details and I will come back with next steps.`
+      ? `You selected ${selectedPackage.name}. Add a few details and I’ll come back with next steps.`
       : selectedProject
-        ? `You want something in the spirit of ${selectedProject.title}. A short brief is enough.`
+        ? `You want something like ${selectedProject.title}. A short note is enough.`
         : selectedService
-          ? `You selected ${selectedService.name}. Tell me about the brand and I will follow up.`
+          ? `You selected ${selectedService.name}. Tell me what you’re looking to build.`
           : undefined;
 
   return (
@@ -54,11 +54,10 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
         <Container className="grid gap-16 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <p className="font-mono text-[0.68rem] uppercase tracking-[0.28em] text-cyan">
-              The brief
+              Project details
             </p>
             <p className="mt-4 max-w-xl text-lg text-cool">
-              This is the start of the work — not a ticket. Fill what you know; leave
-              the rest blank.
+              Fill in what you know. Leave the rest blank.
             </p>
             <div className="mt-12">
               <ContactForm

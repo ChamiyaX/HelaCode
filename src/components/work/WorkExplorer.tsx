@@ -63,7 +63,7 @@ export function WorkExplorer() {
       <Container>
         <Reveal>
           <p className="font-mono text-[0.68rem] uppercase tracking-[0.28em] text-cyan">
-            Selected work
+            Works
           </p>
           <Heading as="h2" size="xl" className="mt-4 max-w-2xl">
             Projects I have built, and website demos you can start from.
@@ -96,7 +96,7 @@ export function WorkExplorer() {
               ? "Website demos will appear here as they are published."
               : tab === "projects"
                 ? "Projects will appear here as they are published."
-                : "Work will appear here as it is published."}
+                : "Works will appear here as they are published."}
           </p>
         ) : (
           <div className="mt-16 space-y-12 sm:space-y-16">

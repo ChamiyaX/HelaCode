@@ -7,19 +7,19 @@ const offerings = [
   {
     n: "01",
     title: "Websites",
-    body: "Modern business, portfolio, and personal sites — designed and developed as a complete experience.",
+    body: "Responsive websites designed around your brand, content, and goals.",
     href: "/services",
   },
   {
     n: "02",
     title: "Web applications",
-    body: "Product interfaces, dashboards, and tools that people can actually use.",
+    body: "Custom web applications built around your workflow and requirements.",
     href: "/services",
   },
   {
     n: "03",
     title: "Custom builds",
-    body: "When a template is not enough — a site or system shaped around your brief.",
+    body: "Custom digital solutions built around your specific requirements.",
     href: "/services",
   },
 ];
@@ -33,7 +33,7 @@ export function HomeWhatIBuild() {
             What I build
           </p>
           <Heading as="h2" size="xl" className="mt-4 max-w-2xl">
-            Digital products with a point of view.
+            Websites, web apps, and custom builds.
           </Heading>
         </Reveal>
 

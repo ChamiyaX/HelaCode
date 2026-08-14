@@ -35,7 +35,7 @@ export async function AboutIntro() {
               Introduction
             </p>
             <Heading as="h2" size="lg" className="mt-4">
-              {showName ? aboutProfile.name : "The person holding the craft."}
+              {showName ? aboutProfile.name : "The person behind HelaCode."}
             </Heading>
             {showLocation ? (
               <p className="mt-3 font-mono text-[0.7rem] uppercase tracking-[0.2em] text-cool">

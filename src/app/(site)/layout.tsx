@@ -11,7 +11,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   return (
     <CatalogProvider catalog={catalog}>
       <JsonLd />
-      <SiteShell email={catalog.settings.studioEmail} social={catalog.social}>
+      <SiteShell email={catalog.settings.studioEmail} social={catalog.social} whatsapp={catalog.whatsapp}>
         {children}
       </SiteShell>
     </CatalogProvider>

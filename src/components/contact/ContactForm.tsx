@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Button } from "@/components/ui/Button";
 import { Heading } from "@/components/ui/Typography";
+import { ThemedSelect } from "@/components/ui/ThemedSelect";
 import { useCatalog } from "@/components/providers/CatalogProvider";
 import { budgetRanges } from "@/lib/contact";
 import { cn } from "@/lib/cn";
@@ -31,6 +32,7 @@ export function ContactForm({
   const [pkg, setPkg] = useState(defaultPackage);
   const [demo, setDemo] = useState(defaultDemo);
   const [websiteType, setWebsiteType] = useState(defaultWebsiteType);
+  const [budget, setBudget] = useState("");
   const [status, setStatus] = useState<FormStatus>("idle");
   const [error, setError] = useState("");
 
@@ -74,7 +76,7 @@ export function ContactForm({
       const result = (await response.json()) as { ok?: boolean; error?: string };
 
       if (!response.ok || !result.ok) {
-        setError(result.error ?? "The brief could not be sent. Please try again.");
+        setError(result.error ?? "Your message could not be sent. Please try again.");
         setStatus("error");
         return;
       }
@@ -100,15 +102,14 @@ export function ContactForm({
               Received
             </p>
             <Heading as="h2" size="lg" className="mt-4">
-              The brief is in my hands.
+              Thanks — I got your message.
             </Heading>
             <p className="mt-4 max-w-md text-lg leading-relaxed text-cool">
-              Thank you. I read every inquiry personally and will reply with next steps
-              — usually within one or two working days.
+              I read every inquiry myself and will reply with next steps — usually within one or two working days.
             </p>
             <div className="mt-8">
               <Button href="/work" variant="secondary">
-                Meanwhile, the work
+                View my work
               </Button>
             </div>
           </motion.div>
@@ -202,89 +203,90 @@ export function ContactForm({
               </label>
             </div>
 
-            <label className="block">
-              <span className="font-mono text-[0.65rem] uppercase tracking-[0.2em] text-cyan">
+            <div className="block">
+              <label
+                htmlFor="contact-website-type"
+                className="font-mono text-[0.65rem] uppercase tracking-[0.2em] text-cyan"
+              >
                 Project type
-              </span>
-              <select
+              </label>
+              <ThemedSelect
+                id="contact-website-type"
                 name="websiteType"
                 value={websiteType}
-                onChange={(event) => setWebsiteType(event.target.value)}
+                onChange={setWebsiteType}
                 disabled={status === "submitting"}
-                className={cn(fieldClass, "appearance-none")}
-              >
-                <option value="">Not sure yet</option>
-                {services.map((item) => (
-                  <option key={item.slug} value={item.slug}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                options={[
+                  { value: "", label: "Not sure yet" },
+                  ...services.map((item) => ({ value: item.slug, label: item.name })),
+                ]}
+              />
+            </div>
 
             <div className="grid gap-8 sm:grid-cols-2">
-              <label className="block">
-                <span className="font-mono text-[0.65rem] uppercase tracking-[0.2em] text-cyan">
+              <div className="block">
+                <label
+                  htmlFor="contact-package"
+                  className="font-mono text-[0.65rem] uppercase tracking-[0.2em] text-cyan"
+                >
                   Selected package
-                </span>
-                <select
+                </label>
+                <ThemedSelect
+                  id="contact-package"
                   name="package"
                   value={pkg}
-                  onChange={(event) => setPkg(event.target.value)}
+                  onChange={setPkg}
                   disabled={status === "submitting"}
-                  className={cn(fieldClass, "appearance-none")}
-                >
-                  <option value="">Not sure yet</option>
-                  {packages.map((item) => (
-                    <option key={item.slug} value={item.slug}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  options={[
+                    { value: "", label: "Not sure yet" },
+                    ...packages.map((item) => ({ value: item.slug, label: item.name })),
+                  ]}
+                />
+              </div>
               {demos.length > 0 ? (
-                <label className="block">
-                  <span className="font-mono text-[0.65rem] uppercase tracking-[0.2em] text-cyan">
+                <div className="block">
+                  <label
+                    htmlFor="contact-demo"
+                    className="font-mono text-[0.65rem] uppercase tracking-[0.2em] text-cyan"
+                  >
                     Inspired by a demo
-                  </span>
-                  <select
+                  </label>
+                  <ThemedSelect
+                    id="contact-demo"
                     name="demo"
                     value={demo}
-                    onChange={(event) => setDemo(event.target.value)}
+                    onChange={setDemo}
                     disabled={status === "submitting"}
-                    className={cn(fieldClass, "appearance-none")}
-                  >
-                    <option value="">None</option>
-                    {demos.map((item) => (
-                      <option key={item.slug} value={item.slug}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    options={[
+                      { value: "", label: "None" },
+                      ...demos.map((item) => ({ value: item.slug, label: item.name })),
+                    ]}
+                  />
+                </div>
               ) : demo ? (
                 <input type="hidden" name="demo" value={demo} />
               ) : null}
             </div>
 
-            <label className="block">
-              <span className="font-mono text-[0.65rem] uppercase tracking-[0.2em] text-cyan">
-                Budget range
-              </span>
-              <select
-                name="budget"
-                disabled={status === "submitting"}
-                className={cn(fieldClass, "appearance-none")}
-                defaultValue=""
+            <div className="block">
+              <label
+                htmlFor="contact-budget"
+                className="font-mono text-[0.65rem] uppercase tracking-[0.2em] text-cyan"
               >
-                <option value="">Not sure yet</option>
-                {budgetRanges.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                Budget range
+              </label>
+              <ThemedSelect
+                id="contact-budget"
+                name="budget"
+                value={budget}
+                onChange={setBudget}
+                disabled={status === "submitting"}
+                options={[
+                  { value: "", label: "Not sure yet" },
+                  ...budgetRanges.map((item) => ({ value: item.id, label: item.label })),
+                ]}
+              />
+            </div>
 
             <label className="block">
               <span className="font-mono text-[0.65rem] uppercase tracking-[0.2em] text-cyan">
@@ -325,7 +327,7 @@ export function ContactForm({
             </div>
 
             <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={status === "submitting"}>
-              {status === "submitting" ? "Sending the brief…" : "Send the brief"}
+              {status === "submitting" ? "Sending…" : "Send message"}
             </Button>
           </motion.form>
         )}

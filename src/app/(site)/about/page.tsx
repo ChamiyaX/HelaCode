@@ -28,7 +28,7 @@ export default function AboutPage() {
       <CtaSection
         eyebrow="What I’ve built"
         title="See the work."
-        description="Projects and website demos — then, if you need something like them, we talk about what I can build for you."
+        description="Projects and website demos — then, if you need something like them, we can talk about what I can build for you."
         ctaLabel="View my work"
         ctaHref="/work"
         showPackagesLink={false}

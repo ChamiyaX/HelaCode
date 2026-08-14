@@ -21,10 +21,10 @@ export function ServicesCatalog() {
       <Container>
         <Reveal>
           <p className="font-mono text-[0.68rem] uppercase tracking-[0.28em] text-cyan">
-            The work
+            Services
           </p>
           <Heading as="h2" size="xl" className="mt-4 max-w-2xl">
-            Choose a service. Read it like a brief.
+            What I offer.
           </Heading>
         </Reveal>
 
@@ -110,7 +110,7 @@ export function ServicesCatalog() {
             </dl>
             <div className="mt-10">
               <Button href="/packages" size="lg" className="w-full sm:w-auto">
-                Choose how you want to start
+                Choose a package
               </Button>
             </div>
           </div>

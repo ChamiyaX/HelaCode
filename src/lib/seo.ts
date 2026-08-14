@@ -51,8 +51,9 @@ export function createMetadata({
         {
           url: imageUrl,
           alt: siteConfig.name,
-          width: 930,
-          height: 818,
+          width: 687,
+          height: 687,
+          type: "image/png",
         },
       ],
     },
@@ -103,7 +104,7 @@ export const rootMetadata: Metadata = {
     siteName: siteConfig.name,
     locale: siteConfig.locale,
     type: "website",
-    images: [{ url: siteConfig.ogImage, alt: siteConfig.name, width: 930, height: 818 }],
+    images: [{ url: siteConfig.ogImage, alt: siteConfig.name, width: 687, height: 687, type: "image/png" }],
   },
   twitter: {
     card: "summary_large_image",

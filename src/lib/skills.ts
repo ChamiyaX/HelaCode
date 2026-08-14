@@ -143,7 +143,7 @@ export const skillCategories: SkillCategory[] = [
   {
     id: "uiux",
     label: "UI/UX",
-    summary: "Visual direction and interaction that help people understand and act.",
+    summary: "Clean interfaces focused on usability, clarity, and consistency.",
     icon: "palette",
     order: 3,
     visible: true,
@@ -153,7 +153,7 @@ export const skillCategories: SkillCategory[] = [
         name: "Interface design",
         category: "uiux",
         icon: "palette",
-        description: "Hierarchy, type, and space that feel authored — not assembled.",
+        description: "Hierarchy, type, and space that stay clear and consistent.",
         featured: true,
         order: 1,
         visible: true,
@@ -253,7 +253,7 @@ export const skillCategories: SkillCategory[] = [
   {
     id: "ai",
     label: "AI & Automation",
-    summary: "Using AI tools to build faster — not claiming AI products I have not shipped.",
+    summary: "Exploring AI, automation, and modern development workflows.",
     icon: "sparkles",
     order: 6,
     visible: true,
@@ -353,7 +353,7 @@ export const skillCategories: SkillCategory[] = [
   {
     id: "iot",
     label: "IoT & Electronics",
-    summary: "A secondary practice — hardware experiments that sit beside the web work.",
+    summary: "Hardware and IoT projects alongside my web development work.",
     icon: "cpu",
     order: 8,
     visible: true,
@@ -383,7 +383,7 @@ export const skillCategories: SkillCategory[] = [
         name: "IoT & LEDs",
         category: "iot",
         icon: "cpu",
-        description: "RFID, WS2812B, and other hardware tinkering — curiosity, not a product line.",
+        description: "RFID, WS2812B LEDs, and other hardware experiments.",
         featured: false,
         order: 3,
         visible: true,
@@ -457,7 +457,11 @@ export function presentSkillCategories(catalogGroups?: CatalogGroup[] | null): S
             ...(known ?? parsed),
             ...parsed,
             icon: parsed.icon !== "layout" || !known ? parsed.icon : known.icon,
-            description: parsed.description || known?.description || "",
+            description:
+              parsed.description &&
+              !/feel authored|not assembled|not a product line|curiosity, not/i.test(parsed.description)
+                ? parsed.description
+                : known?.description || parsed.description || "",
           };
         })
         .filter((item): item is SkillItem => Boolean(item && item.visible))
@@ -466,7 +470,13 @@ export function presentSkillCategories(catalogGroups?: CatalogGroup[] | null): S
       return {
         id: group.id,
         label: group.label || base?.label || group.id,
-        summary: group.summary || base?.summary || "",
+        summary:
+          group.summary &&
+          !/not claiming|fake percentage|not a scorecard|secondary practice|not a product line/i.test(
+            group.summary,
+          )
+            ? group.summary
+            : base?.summary || group.summary || "",
         icon: base?.icon ?? "layout",
         order: base?.order ?? groupIndex + 1,
         visible: base?.visible !== false,

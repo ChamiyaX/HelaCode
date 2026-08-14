@@ -11,10 +11,10 @@ export async function AboutTech() {
       <Container>
         <Reveal>
           <p className="font-mono text-[0.68rem] uppercase tracking-[0.28em] text-cyan">
-            Technologies
+            Skills & Technologies
           </p>
           <Heading as="h2" size="xl" className="mt-4 max-w-2xl">
-            Tools I have used or explored. Not a claim of mastery in each.
+            Tools I use across my projects.
           </Heading>
         </Reveal>
         <Reveal delay={0.08}>

@@ -6,6 +6,7 @@ import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Typography";
 import { Reveal } from "@/components/motion/Reveal";
 import { formatPackagePrice } from "@/lib/packages";
+import { isPlaceholder } from "@/lib/about";
 import { useCatalog } from "@/components/providers/CatalogProvider";
 import { contactInquiryPath } from "@/lib/inquiry";
 import { cn } from "@/lib/cn";
@@ -32,7 +33,7 @@ export function PackagesCompare() {
             Compare
           </p>
           <Heading as="h2" size="xl" className="mt-4 max-w-2xl">
-            Side by side — without the SaaS grid.
+            Compare the packages.
           </Heading>
         </Reveal>
 
@@ -65,7 +66,11 @@ export function PackagesCompare() {
                       {row.label}
                     </dt>
                     <dd className="mt-2 text-soft">
-                      {row.key === "price" ? formatPackagePrice(pkg) : pkg[row.key]}
+                      {row.key === "price"
+                        ? formatPackagePrice(pkg)
+                        : isPlaceholder(String(pkg[row.key]))
+                          ? "—"
+                          : pkg[row.key]}
                     </dd>
                   </div>
                 ))}
@@ -111,7 +116,11 @@ export function PackagesCompare() {
                         pkg.recommended ? "text-soft" : "text-cool",
                       )}
                     >
-                      {row.key === "price" ? formatPackagePrice(pkg) : pkg[row.key]}
+                      {row.key === "price"
+                        ? formatPackagePrice(pkg)
+                        : isPlaceholder(String(pkg[row.key]))
+                          ? "—"
+                          : pkg[row.key]}
                     </td>
                   ))}
                 </tr>

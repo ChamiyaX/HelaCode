@@ -76,11 +76,10 @@ export function AboutSkills() {
             Skills
           </p>
           <Heading as="h2" size="xl" className="mt-4 max-w-2xl">
-            Areas I work in — not a scorecard.
+            Skills & Technologies
           </Heading>
           <p className="mt-4 max-w-xl text-cool">
-            These are genuine interests and tools I use. Nothing here is a fake
-            percentage of expertise.
+            Technologies and tools I use across my projects.
           </p>
         </motion.div>
 
@@ -151,8 +150,10 @@ export function AboutSkills() {
                                 : "lg:grid-rows-[0fr] lg:opacity-0 lg:group-hover:mt-1 lg:group-hover:grid-rows-[1fr] lg:group-hover:opacity-100",
                             )}
                           >
-                            <span className="overflow-hidden text-[0.8rem] leading-relaxed text-muted">
-                              {item.description}
+                            <span className="overflow-hidden">
+                              <span className="block pb-0.5 text-[0.8rem] leading-relaxed text-muted">
+                                {item.description}
+                              </span>
                             </span>
                           </span>
                         ) : null}

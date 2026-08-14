@@ -26,7 +26,7 @@ export function AboutHero() {
         />
         <Reveal delay={0.12}>
           <p className="max-w-xl text-lg leading-relaxed text-soft/70 sm:text-xl">
-            {about.headline || "The person behind HelaCode — building modern digital experiences."}
+            {about.headline || "Web Developer & Creator behind HelaCode."}
           </p>
         </Reveal>
       </Container>

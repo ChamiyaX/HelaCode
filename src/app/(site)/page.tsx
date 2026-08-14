@@ -1,5 +1,6 @@
 import { HomeHero } from "@/components/home/HomeHero";
 import { HomeAbout } from "@/components/home/HomeAbout";
+import { HomeStats } from "@/components/home/HomeStats";
 import { HomeSelectedWork } from "@/components/home/HomeSelectedWork";
 import { HomeWhatIBuild } from "@/components/home/HomeWhatIBuild";
 import { AboutSkills } from "@/components/about/AboutSkills";
@@ -19,14 +20,15 @@ export default function HomePage() {
     <main id="content" className="flex-1">
       <HomeHero />
       <HomeAbout />
+      <HomeStats />
       <HomeSelectedWork />
       <HomeWhatIBuild />
       <AboutSkills />
       <HomePackages />
       <CtaSection
         eyebrow="Let’s work together"
-        title="Ready to start?"
-        description="Tell me what you need. I’ll come back with a clear next step."
+        title="Have a project in mind?"
+        description="Let’s talk about what you’re looking to build."
         ctaLabel="Let’s Talk"
         ctaHref="/contact"
         showPackagesLink={false}

@@ -9,11 +9,11 @@ const notes = [
   },
   {
     title: "Design and build together",
-    body: "The visual direction and the engineering stay in one practice. You are not handed a mock and left to wonder.",
+    body: "I handle the look and the build. You are not left with a mock and no next step.",
   },
   {
     title: "Ready for search and speed",
-    body: "Structure, metadata, and performance are part of the build — not extras sold after you have already paid.",
+    body: "Structure, metadata, and performance are part of the build.",
   },
 ];
 
@@ -26,7 +26,7 @@ export function ServicesNotes() {
             How it works
           </p>
           <Heading as="h2" size="xl" className="mt-4 max-w-2xl">
-            A personal practice, not a menu of extras.
+            How I work.
           </Heading>
         </Reveal>
         <ol className="mt-14 grid gap-10 lg:grid-cols-3">

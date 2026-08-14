@@ -92,11 +92,18 @@ body {
   font-feature-settings: normal;
 }
 
+/* Windows keeps a light native dropdown; don't let options inherit page text color. */
+select option {
+  color: #0d0b0e;
+  background-color: #f7f3ee;
+}
+
 .display-hero {
   font-size: clamp(2rem, 8.4vw, 4.75rem);
-  line-height: 1.5;
+  line-height: 1.55;
   letter-spacing: -0.035em;
   overflow: visible;
+  padding-bottom: 0.12em;
 }
 
 @media (min-width: 1024px) {
@@ -130,9 +137,22 @@ body {
     height: 5.75rem;
     max-width: 15.5rem;
   }
+}
 
-  .helacode-hero-stage {
-    max-width: 32rem;
+.helacode-hero-stage-slot {
+  position: absolute;
+  top: 10%;
+  right: -6%;
+  width: clamp(16rem, 78vw, 22rem);
+  pointer-events: none;
+}
+
+@media (min-width: 1024px) {
+  .helacode-hero-stage-slot {
+    top: 50%;
+    right: max(1.25rem, calc((100vw - 82.5rem) / 2 + 0.5rem));
+    width: clamp(22rem, 36vw, 32rem);
+    transform: translateY(-50%);
   }
 }
 
@@ -146,8 +166,8 @@ body {
     max-width: 12.25rem !important;
   }
 
-  .helacode-hero-stage {
-    max-width: 19.5rem;
+  .helacode-hero-stage-slot {
+    width: clamp(18rem, 30vw, 22rem);
   }
 }
 
@@ -223,8 +243,9 @@ body {
 
 .font-display {
   font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
-  line-height: 1.5;
+  line-height: 1.55;
   overflow: visible;
+  padding-bottom: 0.06em;
   font-feature-settings: normal;
 }
 
@@ -612,16 +633,6 @@ body {
 
 .helacode-egg-burst {
   animation: helacode-egg-burst 0.7s ease-out both;
-}
-
-@media (max-width: 639px) {
-  .helacode-bg-float {
-    animation-duration: 18s;
-  }
-
-  .helacode-bg-ring {
-    --ring-duration: 70s;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

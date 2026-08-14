@@ -1,23 +1,23 @@
 export const reasons = [
   {
     title: "Modern visual design",
-    body: "Interfaces with a point of view — composition, type, and color that feel authored.",
+    body: "Clear layouts, type, and color that match your brand.",
   },
   {
     title: "Built to be used",
-    body: "Clear paths, responsive layouts, and products that stay practical after the first impression.",
+    body: "Straightforward paths, responsive layouts, and products that stay practical.",
   },
   {
-    title: "Performance that feels instant",
-    body: "Lean assets, careful motion, and a stack chosen so the site stays fast as it grows.",
+    title: "Fast by default",
+    body: "Lean assets, careful motion, and a stack chosen so the site stays quick.",
   },
   {
     title: "SEO-ready structure",
-    body: "Semantic pages, metadata, and information architecture search engines can actually use.",
+    body: "Semantic pages, metadata, and a structure search engines can use.",
   },
   {
-    title: "Modern interactions",
-    body: "Motion with intent — enough to create memory, never enough to get in the way.",
+    title: "Useful interactions",
+    body: "Motion that helps people understand the product — not motion for its own sake.",
   },
   {
     title: "A personal way of working",
@@ -34,26 +34,26 @@ export const processSteps = [
   {
     n: "02",
     title: "Plan",
-    body: "Structure the product and the user experience.",
+    body: "Structure the pages, features, and user flow.",
   },
   {
     n: "03",
     title: "Design",
-    body: "Create the visual direction and the interface.",
+    body: "Create the look and the interface people will use.",
   },
   {
     n: "04",
     title: "Build",
-    body: "Develop the actual product.",
+    body: "Develop the pages, logic, and systems behind them.",
   },
   {
     n: "05",
     title: "Test",
-    body: "Improve responsiveness, performance, and reliability.",
+    body: "Check responsiveness, speed, and reliability.",
   },
   {
     n: "06",
     title: "Launch",
-    body: "Deploy and keep the product running.",
+    body: "Put it live and keep improving it after launch.",
   },
 ] as const;

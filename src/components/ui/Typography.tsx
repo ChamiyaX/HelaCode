@@ -11,11 +11,11 @@ type HeadingProps = {
 
 const headingSizes = {
   display:
-    "font-display text-[clamp(1.85rem,6.4vw,4.5rem)] leading-[1.5] tracking-[-0.03em]",
-  xl: "font-display text-[clamp(1.55rem,4.6vw,3rem)] leading-[1.5] tracking-[-0.03em]",
-  lg: "font-display text-[clamp(1.35rem,3.4vw,1.875rem)] leading-[1.5] tracking-[-0.02em]",
-  md: "font-display text-[clamp(1.2rem,2.6vw,1.5rem)] leading-[1.5] tracking-[-0.02em]",
-  sm: "font-display text-[clamp(1.05rem,2.2vw,1.25rem)] leading-[1.5]",
+    "font-display text-[clamp(1.85rem,6.4vw,4.5rem)] leading-[1.55] tracking-[-0.03em]",
+  xl: "font-display text-[clamp(1.55rem,4.6vw,3rem)] leading-[1.55] tracking-[-0.03em]",
+  lg: "font-display text-[clamp(1.35rem,3.4vw,1.875rem)] leading-[1.55] tracking-[-0.02em]",
+  md: "font-display text-[clamp(1.2rem,2.6vw,1.5rem)] leading-[1.55] tracking-[-0.02em]",
+  sm: "font-display text-[clamp(1.05rem,2.2vw,1.25rem)] leading-[1.55]",
 };
 
 export function Heading({

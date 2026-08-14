@@ -20,7 +20,7 @@ export async function AboutExperience() {
             Journey
           </p>
           <Heading as="h2" size="xl" className="mt-4 max-w-2xl">
-            Experience, as a line — not a résumé dump.
+            Experience
           </Heading>
         </Reveal>
 

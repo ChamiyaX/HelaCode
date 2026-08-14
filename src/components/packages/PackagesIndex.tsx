@@ -6,7 +6,12 @@ import { Magnetic } from "@/components/motion/Magnetic";
 import { contactInquiryPath } from "@/lib/inquiry";
 import { getPublicPackages } from "@/lib/data/public";
 import { formatPackagePrice } from "@/lib/packages";
+import { isPlaceholder } from "@/lib/about";
 import { cn } from "@/lib/cn";
+
+function packageMeta(pkg: { deliveryTime: string; revisions: string }) {
+  return [pkg.deliveryTime, pkg.revisions].filter((item) => !isPlaceholder(item)).join(" · ");
+}
 
 export async function PackagesIndex() {
   const packages = await getPublicPackages();
@@ -35,9 +40,11 @@ export async function PackagesIndex() {
                 <p className="mt-5 font-display text-4xl text-cyan">
                   {formatPackagePrice(pkg)}
                 </p>
-                <p className="mt-2 font-mono text-[0.7rem] uppercase tracking-[0.18em] text-cool">
-                  {pkg.deliveryTime} · {pkg.revisions}
-                </p>
+                {packageMeta(pkg) ? (
+                  <p className="mt-2 font-mono text-[0.7rem] uppercase tracking-[0.18em] text-cool">
+                    {packageMeta(pkg)}
+                  </p>
+                ) : null}
               </div>
               <div className="flex w-full flex-wrap gap-3 sm:w-auto">
                 <Magnetic className="w-full sm:w-auto">

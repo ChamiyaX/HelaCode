@@ -15,7 +15,7 @@ const HOLD_MS = 2200;
 const DURATION = 0.5;
 
 const phraseClass =
-  "whitespace-nowrap font-display text-[1.05rem] leading-[1.4] tracking-[-0.02em] sm:text-xl";
+  "whitespace-nowrap font-display text-[1.05rem] leading-[1.55] tracking-[-0.02em] sm:text-xl";
 
 export function HeroBuildLine({ play = true }: { play?: boolean }) {
   const reduceMotion = useReducedMotion();
@@ -35,7 +35,7 @@ export function HeroBuildLine({ play = true }: { play?: boolean }) {
       <span className="block font-mono text-[0.65rem] uppercase tracking-[0.24em] text-soft/80 sm:text-[0.7rem] sm:tracking-[0.28em]">
         I build
       </span>
-      <span className="relative mt-1.5 block overflow-visible">
+      <span className="relative mt-1.5 block overflow-visible pb-[0.22em]">
         <span className={`${phraseClass} invisible block`} aria-hidden>
           {longest}
         </span>

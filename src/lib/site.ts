@@ -14,12 +14,12 @@ function resolveSiteUrl() {
 export const siteConfig = {
   name: "HelaCode",
   personName: "Chamidu Rathnayake",
-  tagline: "I design and build modern digital experiences.",
+  tagline: "I design and build modern websites and digital products.",
   description:
-    "HelaCode is the personal technology brand of Chamidu Rathnayake — a web developer and creator who designs and builds websites, web applications, and technology projects.",
+    "HelaCode is Chamidu Rathnayake’s personal brand — a web developer who designs and builds websites, web applications, and digital products.",
   url: resolveSiteUrl(),
   locale: "en_LK",
-  ogImage: "/brand/helacode-logo-source.png",
+  ogImage: "/brand/helacode-og.png?v=20260814",
   logo: {
     src: "/brand/helacode-official.png",
     alt: "HelaCode",
