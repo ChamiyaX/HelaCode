@@ -3,6 +3,7 @@ import { HomeAbout } from "@/components/home/HomeAbout";
 import { HomeStats } from "@/components/home/HomeStats";
 import { HomeSelectedWork } from "@/components/home/HomeSelectedWork";
 import { HomeWhatIBuild } from "@/components/home/HomeWhatIBuild";
+import { HomeQuotation } from "@/components/home/HomeQuotation";
 import { AboutSkills } from "@/components/about/AboutSkills";
 import { HomePackages } from "@/components/home/HomePackages";
 import { CtaSection } from "@/components/ui/CtaSection";
@@ -23,13 +24,14 @@ export default function HomePage() {
       <HomeStats />
       <HomeSelectedWork />
       <HomeWhatIBuild />
+      <HomeQuotation />
       <AboutSkills />
       <HomePackages />
       <CtaSection
-        eyebrow="Let’s work together"
-        title="Have a project in mind?"
-        description="Start a guided brief, see an estimate, and follow the work in your client portal."
-        ctaLabel="Start a project"
+        eyebrow="Let's work together"
+        title="Ready to get started?"
+        description="Get a free project estimate instantly, or reach out to discuss your requirements."
+        ctaLabel="Get a Free Quotation"
         ctaHref="/start"
         showPackagesLink={false}
         secondaryHref="/contact"

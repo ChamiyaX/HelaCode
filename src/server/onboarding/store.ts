@@ -390,11 +390,20 @@ export async function saveOnboarding(input: {
       meta: { reference, projectType, estimatedPrice: estimate.estimatedPrice },
       useServiceRole: true,
     });
-    const { notifyProjectSubmitted } = await import("@/server/notifications/events");
+    const { notifyProjectSubmitted, sendProjectSubmittedEmail } = await import("@/server/notifications/events");
     notifyProjectSubmitted({
       projectId,
       reference,
       projectName: business || name,
+    });
+    
+    // Send email with portal access details
+    void sendProjectSubmittedEmail({
+      clientName: name,
+      clientEmail: email,
+      reference: reference!,
+      phone,
+      accessCode: portalAccessCode!,
     });
   }
 

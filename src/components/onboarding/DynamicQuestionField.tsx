@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { motion, AnimatePresence } from "motion/react";
 import { cn } from "@/lib/cn";
 import type { Answers, FileAnswer } from "@/lib/onboarding/types";
 import { isFileAnswerList, type QuestionnaireQuestion } from "@/lib/questions/questionnaire";
@@ -24,12 +26,21 @@ export function DynamicQuestionField({
   onUpload: (question: QuestionnaireQuestion, list: FileList | null) => void;
   onRemoveFile: (question: QuestionnaireQuestion, path: string) => void;
 }) {
+  const [uploadingFiles, setUploadingFiles] = useState<string[]>([]);
   const selected = answers[question.key];
   const selectedValues =
     Array.isArray(selected) && selected.every((item) => typeof item === "string") ? selected : [];
   const textValue = typeof selected === "string" ? selected : "";
   const choiceTypes = question.answerType === "select" || question.answerType === "boolean" || question.answerType === "budget" || question.answerType === "multiselect";
   const rich = question.options.some((option) => option.detail);
+  
+  const handleFileUpload = (files: FileList | null) => {
+    if (!files?.length) return;
+    const names = Array.from(files).map(f => f.name);
+    setUploadingFiles(names);
+    onUpload(question, files);
+    setTimeout(() => setUploadingFiles([]), 100);
+  };
 
   return (
     <fieldset>
@@ -75,33 +86,107 @@ export function DynamicQuestionField({
 
       {question.answerType === "file" ? (
         <div className="mt-3">
-          <input
-            type="file"
-            multiple
-            accept="image/jpeg,image/png,image/webp,image/gif,application/pdf"
-            disabled={pending}
-            className="block w-full text-sm text-cool file:mr-4 file:rounded-full file:border-0 file:bg-maroon file:px-4 file:py-2 file:text-sm file:text-soft"
-            onChange={(event) => {
-              void onUpload(question, event.target.files);
-              event.target.value = "";
-            }}
-          />
-          {isFileAnswerList(selected) && selected.length ? (
-            <ul className="mt-3 space-y-2">
-              {selected.map((file: FileAnswer) => (
-                <li key={file.path} className="flex items-center justify-between gap-3 text-sm text-soft">
-                  <span className="min-w-0 truncate">{file.name}</span>
-                  <button
-                    type="button"
-                    className="inline-flex min-h-11 shrink-0 items-center px-2 text-cool hover:text-gold"
-                    onClick={() => void onRemoveFile(question, file.path)}
+          <label className={cn(
+            "group relative flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-white/10 bg-white/[0.02] px-4 py-4 transition-colors",
+            pending ? "pointer-events-none opacity-60" : "hover:border-gold/40 hover:bg-gold/[0.03]"
+          )}>
+            <input
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp,image/gif,application/pdf"
+              disabled={pending}
+              className="sr-only"
+              onChange={(event) => {
+                handleFileUpload(event.target.files);
+                event.target.value = "";
+              }}
+            />
+            <div className={cn(
+              "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors",
+              pending ? "bg-gold/20" : "bg-maroon/80 group-hover:bg-maroon"
+            )}>
+              {pending ? (
+                <svg className="h-5 w-5 animate-spin text-gold" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                </svg>
+              ) : (
+                <svg className="h-5 w-5 text-soft" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+                </svg>
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-soft">
+                {pending ? "Uploading..." : "Choose Files"}
+              </p>
+              <p className="text-xs text-cool">
+                {pending ? "Please wait while your file is being uploaded" : "Click to select files"}
+              </p>
+            </div>
+          </label>
+          
+          {/* Uploading animation */}
+          <AnimatePresence>
+            {pending && uploadingFiles.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                className="mt-3 overflow-hidden"
+              >
+                {uploadingFiles.map((name) => (
+                  <div key={name} className="flex items-center gap-3 rounded-lg bg-gold/10 px-4 py-3">
+                    <svg className="h-4 w-4 animate-spin text-gold" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                    <span className="min-w-0 flex-1 truncate text-sm text-gold">{name}</span>
+                    <span className="text-xs text-gold/70">Uploading...</span>
+                  </div>
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
+          
+          {/* Uploaded files list */}
+          <AnimatePresence>
+            {isFileAnswerList(selected) && selected.length > 0 && (
+              <motion.ul
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="mt-3 space-y-2"
+              >
+                {selected.map((file: FileAnswer, index: number) => (
+                  <motion.li
+                    key={file.path}
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 10 }}
+                    transition={{ delay: index * 0.05 }}
+                    className="flex items-center gap-3 rounded-lg bg-white/[0.03] px-4 py-3 text-sm"
                   >
-                    Remove
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/20">
+                      <svg className="h-4 w-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                      </svg>
+                    </div>
+                    <span className="min-w-0 flex-1 truncate text-soft">{file.name}</span>
+                    <button
+                      type="button"
+                      disabled={pending}
+                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-cool transition-colors hover:bg-red-500/20 hover:text-red-400 disabled:opacity-50"
+                      onClick={() => void onRemoveFile(question, file.path)}
+                    >
+                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                  </motion.li>
+                ))}
+              </motion.ul>
+            )}
+          </AnimatePresence>
         </div>
       ) : null}
 

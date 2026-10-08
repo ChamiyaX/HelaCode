@@ -76,12 +76,12 @@ export function HomeHero() {
               transition={{ duration: 0.6, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
             >
               <Magnetic className="w-full sm:w-auto">
-                <Button href="/work" variant="accent" size="lg" className="h-12 w-full px-7 sm:w-auto">
-                  View My Work
+                <Button href="/start" variant="accent" size="lg" className="h-12 w-full px-7 sm:w-auto">
+                  Get a Free Quotation
                 </Button>
               </Magnetic>
-              <Button href="/start" variant="inverse" size="lg" className="h-12 w-full px-7 sm:w-auto">
-                Start a project
+              <Button href="/work" variant="inverse" size="lg" className="h-12 w-full px-7 sm:w-auto">
+                View Our Work
               </Button>
             </motion.div>
           </div>

@@ -1,4 +1,6 @@
 import { notifyAdmins, notifyClient } from "@/server/notifications/emit";
+import { isEmailConfigured, sendEmail } from "@/lib/email";
+import { projectSubmittedEmail } from "@/server/notifications/email-templates";
 
 /** Fire-and-forget helpers used beside activity logging. */
 
@@ -23,6 +25,42 @@ export function notifyProjectSubmitted(input: {
     href: "/portal/project",
     meta: { reference: input.reference },
   });
+}
+
+/** Send portal access details to client email after submission */
+export async function sendProjectSubmittedEmail(input: {
+  clientName: string;
+  clientEmail: string;
+  reference: string;
+  phone: string;
+  accessCode: string;
+}) {
+  if (!isEmailConfigured()) {
+    console.log("[email] Skipping project submitted email - not configured");
+    return;
+  }
+
+  const portalUrl = `${process.env.NEXT_PUBLIC_SITE_URL || "https://helacode.lk"}/portal`;
+  const { html, text } = projectSubmittedEmail({
+    clientName: input.clientName,
+    reference: input.reference,
+    phone: input.phone,
+    accessCode: input.accessCode,
+    portalUrl,
+  });
+
+  const result = await sendEmail({
+    to: input.clientEmail,
+    subject: `Your HelaCode Project: ${input.reference}`,
+    html,
+    text,
+  });
+
+  if (result.ok) {
+    console.log(`[email] Sent project details to ${input.clientEmail}`);
+  } else {
+    console.error(`[email] Failed to send to ${input.clientEmail}:`, result.error);
+  }
 }
 
 export function notifyContactEnquiry(input: { enquiryId: string; name: string; email: string }) {
