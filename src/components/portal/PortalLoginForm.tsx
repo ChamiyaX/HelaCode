@@ -8,7 +8,6 @@ import { Heading } from "@/components/ui/Typography";
 export function PortalLoginForm() {
   const router = useRouter();
   const [reference, setReference] = useState("");
-  const [phone, setPhone] = useState("");
   const [accessCode, setAccessCode] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -21,12 +20,12 @@ export function PortalLoginForm() {
       const response = await fetch("/api/portal/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reference, phone, accessCode }),
+        body: JSON.stringify({ reference, accessCode }),
         credentials: "same-origin",
       });
       const result = (await response.json()) as { ok?: boolean; error?: string };
       if (!response.ok || !result.ok) {
-        setError(result.error ?? "Those details could not be verified.");
+        setError(result.error ?? "Invalid reference or access code.");
         return;
       }
       router.replace("/portal/project");
@@ -40,23 +39,24 @@ export function PortalLoginForm() {
 
   return (
     <div className="mx-auto max-w-lg">
-      <p className="font-mono text-[0.68rem] uppercase tracking-[0.28em] text-gold">Client access</p>
+      <p className="font-mono text-[0.68rem] uppercase tracking-[0.28em] text-gold">Client Portal</p>
       <Heading as="h1" size="lg" className="mt-4">
         Welcome back
       </Heading>
       <p className="mt-4 text-base leading-relaxed text-cool">
-        Sign in with your Project Reference, phone number, and portal access code from your submission confirmation.
+        Sign in with your Project Reference and Access Code from your submission confirmation email.
       </p>
 
-      <form onSubmit={(event) => void onSubmit(event)} className="mt-10 max-w-md space-y-7">
+      <form onSubmit={(event) => void onSubmit(event)} className="mt-10 max-w-md space-y-7" autoComplete="on">
         <label className="block">
           <span className="text-sm text-cool">Project Reference</span>
           <input
             className="mt-2 min-h-12 w-full border-0 border-b border-white/10 bg-transparent py-3 font-mono text-base tracking-wide text-soft outline-none placeholder:text-muted focus:border-gold"
+            name="username"
             value={reference}
             onChange={(event) => setReference(event.target.value.toUpperCase())}
             placeholder="HC-2026-015"
-            autoComplete="off"
+            autoComplete="username"
             spellCheck={false}
             inputMode="text"
             required
@@ -64,26 +64,15 @@ export function PortalLoginForm() {
         </label>
 
         <label className="block">
-          <span className="text-sm text-cool">Phone Number</span>
+          <span className="text-sm text-cool">Access Code</span>
           <input
-            className="mt-2 min-h-12 w-full border-0 border-b border-white/10 bg-transparent py-3 text-base text-soft outline-none placeholder:text-muted focus:border-gold"
-            value={phone}
-            onChange={(event) => setPhone(event.target.value)}
-            placeholder="0771234567"
-            inputMode="tel"
-            autoComplete="tel"
-            required
-          />
-        </label>
-
-        <label className="block">
-          <span className="text-sm text-cool">Portal Access Code</span>
-          <input
+            type="password"
             className="mt-2 min-h-12 w-full border-0 border-b border-white/10 bg-transparent py-3 font-mono text-base tracking-[0.18em] text-soft outline-none placeholder:text-muted focus:border-gold"
+            name="password"
             value={accessCode}
             onChange={(event) => setAccessCode(event.target.value.toUpperCase())}
-            placeholder="Shown once after you submit"
-            autoComplete="off"
+            placeholder="••••••••"
+            autoComplete="current-password"
             spellCheck={false}
             required
           />
@@ -96,7 +85,7 @@ export function PortalLoginForm() {
         ) : null}
 
         <Button type="submit" size="lg" disabled={pending}>
-          {pending ? "Checking…" : "Access Client Portal"}
+          {pending ? "Signing in…" : "Sign In"}
         </Button>
       </form>
     </div>
