@@ -1,0 +1,527 @@
+import { computeInvoiceTotals, resolveInvoiceStatus } from "@/lib/invoices/totals";
+import {
+  displayProjectReference,
+  isInvoicePaymentMethod,
+  isInvoiceStatus,
+  isInvoiceType,
+  type InvoiceClientOption,
+  type InvoiceDraftInput,
+  type InvoiceEvent,
+  type InvoiceItem,
+  type InvoicePayment,
+  type InvoicePaymentInput,
+  type InvoicePaymentMethod,
+  type InvoiceProjectOption,
+  type InvoiceRecord,
+  type InvoiceStatus,
+} from "@/lib/invoices/types";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
+import { logProjectActivity } from "@/server/projects/activity";
+
+const selectInvoice = `
+  id, number, invoice_type, project_id, client_id, status,
+  client_name, company_name, phone, email, billing_address,
+  project_reference, project_details, invoice_date, due_date,
+  notes, payment_terms, discount_amount, tax_enabled, tax_rate, currency,
+  issued_at, created_at, updated_at,
+  invoice_items ( label, quantity, unit_amount, sort_order ),
+  invoice_payments ( id, amount, payment_date, payment_method, payment_reference, notes, created_at ),
+  invoice_events ( id, action, summary, created_at )
+`;
+
+type ItemRow = { label: string; quantity: number | string; unit_amount: number | string; sort_order: number };
+type PaymentRow = {
+  id: string;
+  amount: number | string;
+  payment_date: string;
+  payment_method: string;
+  payment_reference: string;
+  notes: string;
+  created_at: string;
+};
+type EventRow = { id: string; action: string; summary: string; created_at: string };
+type InvoiceRow = {
+  id: string;
+  number: string;
+  invoice_type: string;
+  project_id: string | null;
+  client_id: string | null;
+  status: string;
+  client_name: string;
+  company_name: string;
+  phone: string;
+  email: string;
+  billing_address: string;
+  project_reference: string;
+  project_details: string;
+  invoice_date: string;
+  due_date: string | null;
+  notes: string;
+  payment_terms: string;
+  discount_amount: number | string;
+  tax_enabled: boolean;
+  tax_rate: number | string;
+  currency: string;
+  issued_at: string | null;
+  created_at: string;
+  updated_at: string;
+  invoice_items?: ItemRow[] | null;
+  invoice_payments?: PaymentRow[] | null;
+  invoice_events?: EventRow[] | null;
+};
+
+function num(value: number | string | null | undefined) {
+  const parsed = typeof value === "number" ? value : Number(value ?? 0);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function todayColombo() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Colombo" });
+}
+
+function mapInvoice(row: InvoiceRow): InvoiceRecord {
+  const items: InvoiceItem[] = [...(row.invoice_items ?? [])]
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((item) => {
+      const quantity = num(item.quantity);
+      const unitAmount = num(item.unit_amount);
+      return { label: item.label, quantity, unitAmount, lineTotal: Math.round(quantity * unitAmount * 100) / 100 };
+    });
+  const payments: InvoicePayment[] = [...(row.invoice_payments ?? [])]
+    .sort((a, b) => a.payment_date.localeCompare(b.payment_date))
+    .map((payment) => ({
+      id: payment.id,
+      amount: num(payment.amount),
+      paymentDate: payment.payment_date,
+      paymentMethod: isInvoicePaymentMethod(payment.payment_method) ? payment.payment_method : "other",
+      paymentReference: payment.payment_reference ?? "",
+      notes: payment.notes ?? "",
+      createdAt: payment.created_at,
+    }));
+  const events: InvoiceEvent[] = [...(row.invoice_events ?? [])]
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .map((event) => ({
+      id: event.id,
+      action: event.action,
+      summary: event.summary,
+      createdAt: event.created_at,
+    }));
+  const stored: InvoiceStatus = isInvoiceStatus(row.status) ? row.status : "draft";
+  const totals = computeInvoiceTotals({
+    items,
+    discountAmount: num(row.discount_amount),
+    taxEnabled: Boolean(row.tax_enabled),
+    taxRate: num(row.tax_rate),
+    amountPaid: payments.reduce((sum, payment) => sum + payment.amount, 0),
+  });
+  const status = resolveInvoiceStatus({
+    stored,
+    dueDate: row.due_date,
+    total: totals.total,
+    amountPaid: totals.amountPaid,
+    paymentCount: payments.length,
+    today: todayColombo(),
+  });
+  return {
+    id: row.id,
+    number: row.number,
+    invoiceType: isInvoiceType(row.invoice_type) ? row.invoice_type : "custom",
+    status,
+    projectId: row.project_id,
+    clientId: row.client_id,
+    clientName: row.client_name ?? "",
+    companyName: row.company_name ?? "",
+    phone: row.phone ?? "",
+    email: row.email ?? "",
+    billingAddress: row.billing_address ?? "",
+    projectReference: displayProjectReference(row.project_reference),
+    projectDetails: row.project_details ?? "",
+    invoiceDate: row.invoice_date,
+    dueDate: row.due_date,
+    notes: row.notes ?? "",
+    paymentTerms: row.payment_terms ?? "",
+    taxEnabled: Boolean(row.tax_enabled),
+    taxRate: num(row.tax_rate),
+    currency: "LKR",
+    issuedAt: row.issued_at,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    items,
+    payments,
+    events,
+    ...totals,
+  };
+}
+
+async function adminClient() {
+  return createSupabaseServerClient();
+}
+
+function cleanItems(items: InvoiceDraftInput["items"]) {
+  return items
+    .map((item, index) => ({
+      label: item.label.trim().slice(0, 180),
+      quantity: Math.round(Math.max(0.01, Number(item.quantity) || 0) * 100) / 100,
+      unit_amount: Math.round(Math.max(0, Number(item.unitAmount) || 0) * 100) / 100,
+      sort_order: index,
+    }))
+    .filter((item) => item.label.length > 0);
+}
+
+function assertDraft(input: InvoiceDraftInput) {
+  if (!input.clientName.trim()) throw new Error("Enter the client name.");
+  if (!input.invoiceDate) throw new Error("Enter the invoice date.");
+  const items = cleanItems(input.items);
+  if (!items.length) throw new Error("Add at least one invoice item.");
+  const discount = Number(input.discountAmount) || 0;
+  if (discount < 0) throw new Error("Discount cannot be negative.");
+  const rate = Number(input.taxRate) || 0;
+  if (input.taxEnabled && (rate < 0 || rate > 100)) throw new Error("Tax rate must be between 0 and 100.");
+  return items;
+}
+
+async function replaceItems(
+  supabase: Awaited<ReturnType<typeof adminClient>>,
+  invoiceId: string,
+  items: ReturnType<typeof cleanItems>,
+) {
+  const { error: deleteError } = await supabase.from("invoice_items").delete().eq("invoice_id", invoiceId);
+  if (deleteError) throw new Error(deleteError.message);
+  const { error } = await supabase.from("invoice_items").insert(items.map((item) => ({ ...item, invoice_id: invoiceId })));
+  if (error) throw new Error(error.message);
+}
+
+async function loadInvoice(
+  supabase: Awaited<ReturnType<typeof adminClient>> | ReturnType<typeof createServiceClient>,
+  id: string,
+) {
+  const { data, error } = await supabase.from("invoices").select(selectInvoice).eq("id", id).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? mapInvoice(data as unknown as InvoiceRow) : null;
+}
+
+async function writeEvent(
+  supabase: Awaited<ReturnType<typeof adminClient>> | ReturnType<typeof createServiceClient>,
+  invoiceId: string,
+  action: string,
+  summary: string,
+  meta: Record<string, unknown> = {},
+) {
+  await supabase.from("invoice_events").insert({ invoice_id: invoiceId, action, summary, meta });
+}
+
+export async function listInvoiceOptions(): Promise<{
+  projects: InvoiceProjectOption[];
+  clients: InvoiceClientOption[];
+}> {
+  const supabase = await adminClient();
+  const [{ data: projects, error: projectError }, { data: clients, error: clientError }] = await Promise.all([
+    supabase
+      .from("client_projects")
+      .select("id, reference, project_name, requirements, phone, email, client_id, clients(name, business, phone, email)")
+      .order("created_at", { ascending: false })
+      .limit(200),
+    supabase.from("clients").select("id, name, business, phone, email").order("name").limit(200),
+  ]);
+  if (projectError) throw new Error(projectError.message);
+  if (clientError) throw new Error(clientError.message);
+
+  return {
+    projects: (projects ?? []).map((row) => {
+      const client = Array.isArray(row.clients) ? row.clients[0] : row.clients;
+      return {
+        id: row.id as string,
+        reference: row.reference as string,
+        projectName: row.project_name as string,
+        projectDetails: (row.requirements as string) || "",
+        clientId: (row.client_id as string | null) ?? null,
+        clientName: client?.name || "",
+        companyName: client?.business || "",
+        phone: (row.phone as string) || client?.phone || "",
+        email: (row.email as string) || client?.email || "",
+      };
+    }),
+    clients: (clients ?? []).map((row) => ({
+      id: row.id as string,
+      name: row.name as string,
+      companyName: (row.business as string) || "",
+      phone: (row.phone as string) || "",
+      email: (row.email as string) || "",
+    })),
+  };
+}
+
+export async function listAdminInvoices(): Promise<InvoiceRecord[]> {
+  const supabase = await adminClient();
+  const { data, error } = await supabase.from("invoices").select(selectInvoice).order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as unknown as InvoiceRow[]).map(mapInvoice);
+}
+
+export async function getAdminInvoice(id: string) {
+  const supabase = await adminClient();
+  return loadInvoice(supabase, id);
+}
+
+export async function createProjectInvoice(projectId: string) {
+  const options = await listInvoiceOptions();
+  const project = options.projects.find((item) => item.id === projectId);
+  if (!project) throw new Error("Choose an existing project.");
+  const supabase = await adminClient();
+  const { data, error } = await supabase
+    .from("invoices")
+    .insert({
+      number: "",
+      invoice_type: "project",
+      project_id: project.id,
+      client_id: project.clientId,
+      status: "draft",
+      client_name: project.clientName,
+      company_name: project.companyName,
+      phone: project.phone,
+      email: project.email,
+      project_reference: project.reference,
+      project_details: project.projectDetails,
+      invoice_date: todayColombo(),
+      payment_terms: "Payment is due by the date on this invoice.",
+    })
+    .select("id")
+    .single();
+  if (error || !data) throw new Error(error?.message || "Could not create the invoice.");
+  await supabase.from("invoice_items").insert({
+    invoice_id: data.id,
+    label: project.projectName || "Project services",
+    quantity: 1,
+    unit_amount: 0,
+    sort_order: 0,
+  });
+  const created = await loadInvoice(supabase, data.id as string);
+  if (!created) throw new Error("Could not load the invoice.");
+  return created;
+}
+
+export async function createCustomInvoice(input: InvoiceDraftInput) {
+  const items = assertDraft({ ...input, invoiceType: "custom" });
+  const supabase = await adminClient();
+  let projectId: string | null = input.projectId || null;
+  let clientId: string | null = input.clientId || null;
+  let projectReference = input.projectReference.trim();
+  if (projectId) {
+    const options = await listInvoiceOptions();
+    const project = options.projects.find((item) => item.id === projectId);
+    if (!project) throw new Error("The selected project could not be found.");
+    clientId = project.clientId;
+    projectReference = project.reference;
+  }
+  const { data, error } = await supabase
+    .from("invoices")
+    .insert({
+      number: "",
+      invoice_type: "custom",
+      project_id: projectId,
+      client_id: clientId,
+      status: "draft",
+      client_name: input.clientName.trim(),
+      company_name: input.companyName.trim(),
+      phone: input.phone.trim(),
+      email: input.email.trim(),
+      billing_address: input.billingAddress.trim(),
+      project_reference: projectReference,
+      project_details: input.projectDetails.trim(),
+      invoice_date: input.invoiceDate,
+      due_date: input.dueDate || null,
+      notes: input.notes.trim(),
+      payment_terms: input.paymentTerms.trim(),
+      discount_amount: Math.max(0, Number(input.discountAmount) || 0),
+      tax_enabled: Boolean(input.taxEnabled),
+      tax_rate: Math.max(0, Number(input.taxRate) || 0),
+    })
+    .select("id")
+    .single();
+  if (error || !data) throw new Error(error?.message || "Could not create the invoice.");
+  await replaceItems(supabase, data.id as string, items);
+  const created = await loadInvoice(supabase, data.id as string);
+  if (!created) throw new Error("Could not load the invoice.");
+  return created;
+}
+
+export async function updateDraftInvoice(id: string, input: InvoiceDraftInput) {
+  const existing = await getAdminInvoice(id);
+  if (!existing) throw new Error("Invoice not found.");
+  if (existing.status !== "draft") throw new Error("Only draft invoices can be edited.");
+  const items = assertDraft(input);
+  const supabase = await adminClient();
+  const { error } = await supabase
+    .from("invoices")
+    .update({
+      client_name: input.clientName.trim(),
+      company_name: input.companyName.trim(),
+      phone: input.phone.trim(),
+      email: input.email.trim(),
+      billing_address: input.billingAddress.trim(),
+      project_reference: existing.invoiceType === "project" ? existing.projectReference : input.projectReference.trim(),
+      project_details: input.projectDetails.trim(),
+      invoice_date: input.invoiceDate,
+      due_date: input.dueDate || null,
+      notes: input.notes.trim(),
+      payment_terms: input.paymentTerms.trim(),
+      discount_amount: Math.max(0, Number(input.discountAmount) || 0),
+      tax_enabled: Boolean(input.taxEnabled),
+      tax_rate: Math.max(0, Number(input.taxRate) || 0),
+      client_id: input.clientId === undefined ? existing.clientId : input.clientId,
+      project_id: existing.invoiceType === "project" ? existing.projectId : input.projectId || null,
+    })
+    .eq("id", id)
+    .eq("status", "draft");
+  if (error) throw new Error(error.message);
+  await replaceItems(supabase, id, items);
+  const updated = await loadInvoice(supabase, id);
+  if (!updated) throw new Error("Could not load the invoice.");
+  return updated;
+}
+
+export async function issueInvoice(id: string) {
+  const existing = await getAdminInvoice(id);
+  if (!existing) throw new Error("Invoice not found.");
+  if (existing.status !== "draft") throw new Error("This invoice has already been issued.");
+  if (!existing.items.length) throw new Error("Add at least one invoice item before issuing.");
+  const supabase = await adminClient();
+  const next = resolveInvoiceStatus({
+    stored: "issued",
+    dueDate: existing.dueDate,
+    total: existing.total,
+    amountPaid: 0,
+    paymentCount: 0,
+  });
+  const { error } = await supabase
+    .from("invoices")
+    .update({ status: next, issued_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("status", "draft");
+  if (error) throw new Error(error.message);
+  await writeEvent(supabase, id, "issued", `Invoice ${existing.number} issued.`, {
+    total: existing.total,
+    status: next,
+  });
+  if (existing.projectId) {
+    await logProjectActivity({
+      projectId: existing.projectId,
+      actor: "admin",
+      action: "invoice.issued",
+      summary: `Invoice ${existing.number} issued`,
+      meta: { invoiceId: id },
+    });
+  }
+  const updated = await loadInvoice(supabase, id);
+  if (!updated) throw new Error("Could not load the invoice.");
+  return updated;
+}
+
+export async function cancelInvoice(id: string) {
+  const existing = await getAdminInvoice(id);
+  if (!existing) throw new Error("Invoice not found.");
+  if (existing.status === "draft") throw new Error("Delete is not required. Leave the draft unissued, or issue it first.");
+  if (existing.status === "paid" || existing.status === "cancelled") {
+    throw new Error("This invoice cannot be cancelled.");
+  }
+  const supabase = await adminClient();
+  const { error } = await supabase.from("invoices").update({ status: "cancelled" }).eq("id", id);
+  if (error) throw new Error(error.message);
+  await writeEvent(supabase, id, "cancelled", `Invoice ${existing.number} cancelled.`);
+  const updated = await loadInvoice(supabase, id);
+  if (!updated) throw new Error("Could not load the invoice.");
+  return updated;
+}
+
+export async function recordInvoicePayment(id: string, input: InvoicePaymentInput) {
+  const existing = await getAdminInvoice(id);
+  if (!existing) throw new Error("Invoice not found.");
+  if (existing.status === "draft") throw new Error("Issue the invoice before recording a payment.");
+  if (existing.status === "cancelled") throw new Error("Cancelled invoices cannot take payments.");
+  if (existing.status === "paid") throw new Error("This invoice is already paid.");
+  const amount = Math.round((Number(input.amount) || 0) * 100) / 100;
+  if (amount <= 0) throw new Error("Enter a payment amount greater than zero.");
+  if (amount > existing.balanceDue) throw new Error("Payment cannot be more than the balance due.");
+  if (!input.paymentDate) throw new Error("Enter the payment date.");
+  if (!isInvoicePaymentMethod(input.paymentMethod)) throw new Error("Choose a payment method.");
+  const supabase = await adminClient();
+  const { error } = await supabase.from("invoice_payments").insert({
+    invoice_id: id,
+    amount,
+    payment_date: input.paymentDate,
+    payment_method: input.paymentMethod as InvoicePaymentMethod,
+    payment_reference: input.paymentReference.trim().slice(0, 120),
+    notes: input.notes.trim().slice(0, 500),
+  });
+  if (error) throw new Error(error.message);
+  const paid = Math.round((existing.amountPaid + amount) * 100) / 100;
+  const status = resolveInvoiceStatus({
+    stored: "issued",
+    dueDate: existing.dueDate,
+    total: existing.total,
+    amountPaid: paid,
+    paymentCount: existing.payments.length + 1,
+  });
+  await supabase.from("invoices").update({ status }).eq("id", id);
+  await writeEvent(supabase, id, "payment", `Recorded a payment of Rs. ${amount.toLocaleString("en-LK")}.`, {
+    amount,
+    status,
+  });
+  const updated = await loadInvoice(supabase, id);
+  if (!updated) throw new Error("Could not load the invoice.");
+  return updated;
+}
+
+async function portalScope(projectId: string) {
+  const supabase = createServiceClient();
+  const { data: project, error } = await supabase
+    .from("client_projects")
+    .select("id, client_id")
+    .eq("id", projectId)
+    .maybeSingle();
+  if (error || !project) throw new Error("This project could not be found.");
+  return { supabase, clientId: (project.client_id as string | null) ?? null };
+}
+
+function visibleToPortal(invoice: InvoiceRecord, projectId: string, clientId: string | null) {
+  if (invoice.status === "draft" || invoice.status === "cancelled") return false;
+  if (invoice.projectId === projectId) return true;
+  return !invoice.projectId && Boolean(clientId) && invoice.clientId === clientId;
+}
+
+export async function listPortalInvoices(projectId: string) {
+  const { supabase, clientId } = await portalScope(projectId);
+  const projectQuery = supabase
+    .from("invoices")
+    .select(selectInvoice)
+    .eq("project_id", projectId)
+    .order("invoice_date", { ascending: false });
+  const clientQuery = clientId
+    ? supabase
+        .from("invoices")
+        .select(selectInvoice)
+        .is("project_id", null)
+        .eq("client_id", clientId)
+        .order("invoice_date", { ascending: false })
+    : Promise.resolve({ data: [], error: null });
+  const [projectResult, clientResult] = await Promise.all([projectQuery, clientQuery]);
+  if (projectResult.error) throw new Error(projectResult.error.message);
+  if (clientResult.error) throw new Error(clientResult.error.message);
+  const rows = [...(projectResult.data ?? []), ...(clientResult.data ?? [])] as unknown as InvoiceRow[];
+  const seen = new Set<string>();
+  return rows
+    .map(mapInvoice)
+    .filter((invoice) => {
+      if (seen.has(invoice.id) || !visibleToPortal(invoice, projectId, clientId)) return false;
+      seen.add(invoice.id);
+      return true;
+    });
+}
+
+export async function getPortalInvoice(projectId: string, invoiceId: string) {
+  const { supabase, clientId } = await portalScope(projectId);
+  const invoice = await loadInvoice(supabase, invoiceId);
+  if (!invoice || !visibleToPortal(invoice, projectId, clientId)) return null;
+  return invoice;
+}
