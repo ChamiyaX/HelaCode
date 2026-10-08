@@ -34,12 +34,12 @@ export function DynamicQuestionField({
   const choiceTypes = question.answerType === "select" || question.answerType === "boolean" || question.answerType === "budget" || question.answerType === "multiselect";
   const rich = question.options.some((option) => option.detail);
   
-  const handleFileUpload = (files: FileList | null) => {
+  const handleFileUpload = async (files: FileList | null) => {
     if (!files?.length) return;
     const names = Array.from(files).map(f => f.name);
     setUploadingFiles(names);
-    onUpload(question, files);
-    setTimeout(() => setUploadingFiles([]), 100);
+    await onUpload(question, files);
+    setUploadingFiles([]);
   };
 
   return (
@@ -97,7 +97,7 @@ export function DynamicQuestionField({
               disabled={pending}
               className="sr-only"
               onChange={(event) => {
-                handleFileUpload(event.target.files);
+                void handleFileUpload(event.target.files);
                 event.target.value = "";
               }}
             />
