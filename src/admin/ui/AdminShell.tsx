@@ -27,6 +27,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
+    // Close mobile menu on route change
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: sync UI with route
     setOpen(false);
   }, [pathname]);
 

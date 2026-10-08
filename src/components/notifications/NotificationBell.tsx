@@ -54,6 +54,8 @@ export function NotificationBell({
   }, [apiPath]);
 
   useEffect(() => {
+    // Initial fetch and polling for notifications
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: fetch from external API
     void refresh();
     const timer = window.setInterval(() => void refresh(), 45_000);
     return () => window.clearInterval(timer);

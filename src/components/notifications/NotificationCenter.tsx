@@ -75,6 +75,8 @@ export function NotificationCenter({
   }, [apiPath]);
 
   useEffect(() => {
+    // Initial fetch of notifications from API
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: fetch from external API
     void load();
   }, [load]);
 

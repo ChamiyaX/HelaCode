@@ -48,6 +48,8 @@ export default function AdminClientProjectDetailPage() {
 
   useEffect(() => {
     if (!data) return;
+    // Sync local form state with fetched data
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: sync form with server data
     setStatus(data.status);
     setProgress(data.progress);
     setMilestone(data.currentMilestone || data.journeyTitles[0] || "");
