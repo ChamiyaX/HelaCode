@@ -58,6 +58,15 @@ function schemaMessage(error: { message?: string } | null) {
   if (/does not exist|schema cache|resume_token|draft_step|question_conditions|operator|client_projects|project_type|new_enquiry|portal_access_code/i.test(message)) {
     return "The project brief is not ready on the database yet. Apply the latest Supabase migrations, then try again.";
   }
+  if (/project phone is required/i.test(message)) {
+    return "Enter a phone number with 8 to 15 digits.";
+  }
+  if (/clients_name_not_blank|name_not_blank/i.test(message)) {
+    return "Enter your full name (at least 2 characters).";
+  }
+  if (/clients_phone_digits_len|phone_digits/i.test(message)) {
+    return "Enter a valid phone number with 8 to 15 digits.";
+  }
   return "The brief could not be saved. Please try again.";
 }
 
