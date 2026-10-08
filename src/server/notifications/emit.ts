@@ -11,6 +11,8 @@ import type {
 } from "@/lib/notifications/types";
 import { createServiceClient } from "@/lib/supabase/service";
 
+import "@/lib/notifications/telegram";
+
 async function resolveClientId(projectId: string | null | undefined): Promise<string | null> {
   if (!projectId) return null;
   try {
@@ -142,7 +144,7 @@ export async function notifyAdmins(input: {
     title: input.title,
     body: input.body,
     meta: input.meta,
-    channels: input.channels,
+    channels: input.channels ?? ["in_app", "telegram"],
     targets: [
       {
         audience: "admin",
