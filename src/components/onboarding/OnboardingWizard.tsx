@@ -299,10 +299,9 @@ export function OnboardingWizard() {
     });
   }
 
-  async function upload(question: QuestionnaireQuestion, list: FileList | null) {
-    if (!list?.length) {
-      return;
-    }
+  async function upload(question: QuestionnaireQuestion, list: File[]) {
+    const files = [...list];
+    if (!files.length) return;
     
     setPending(true);
     setError("");
@@ -350,7 +349,7 @@ export function OnboardingWizard() {
         }
       }
       
-      for (const file of [...list]) {
+      for (const file of files) {
         const body = new FormData();
         body.set("file", file);
         body.set("token", currentToken);

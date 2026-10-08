@@ -23,28 +23,25 @@ export function DynamicQuestionField({
   pending: boolean;
   onText: (key: string, value: string) => void;
   onToggleMulti: (question: QuestionnaireQuestion, value: string) => void;
-  onUpload: (question: QuestionnaireQuestion, list: FileList | null) => void;
+  onUpload: (question: QuestionnaireQuestion, files: File[]) => Promise<void>;
   onRemoveFile: (question: QuestionnaireQuestion, path: string) => void;
 }) {
   const [uploadingFiles, setUploadingFiles] = useState<string[]>([]);
   const selected = answers[question.key];
-  
-  // Debug: log selected files
-  if (question.answerType === "file" && selected) {
-    console.log("[file-field]", question.key, "selected:", selected, "isFileList:", isFileAnswerList(selected));
-  }
   const selectedValues =
     Array.isArray(selected) && selected.every((item) => typeof item === "string") ? selected : [];
   const textValue = typeof selected === "string" ? selected : "";
   const choiceTypes = question.answerType === "select" || question.answerType === "boolean" || question.answerType === "budget" || question.answerType === "multiselect";
   const rich = question.options.some((option) => option.detail);
   
-  const handleFileUpload = async (files: FileList | null) => {
-    if (!files?.length) return;
-    const names = Array.from(files).map(f => f.name);
-    setUploadingFiles(names);
-    await onUpload(question, files);
-    setUploadingFiles([]);
+  const handleFileUpload = async (files: File[]) => {
+    if (!files.length) return;
+    setUploadingFiles(files.map((file) => file.name));
+    try {
+      await onUpload(question, files);
+    } finally {
+      setUploadingFiles([]);
+    }
   };
 
   return (
@@ -102,8 +99,9 @@ export function DynamicQuestionField({
               disabled={pending}
               className="sr-only"
               onChange={(event) => {
-                void handleFileUpload(event.target.files);
+                const picked = Array.from(event.target.files ?? []);
                 event.target.value = "";
+                void handleFileUpload(picked);
               }}
             />
             <div className={cn(
