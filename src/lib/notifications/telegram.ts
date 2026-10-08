@@ -1,39 +1,11 @@
 import type { OutboundNotification } from "@/lib/notifications/types";
 import { registerNotificationChannel } from "@/lib/notifications/channels";
-
-const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN ?? "";
-const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID ?? "";
-
-export function isTelegramConfigured() {
-  return Boolean(TELEGRAM_BOT_TOKEN.trim() && TELEGRAM_CHAT_ID.trim());
-}
-
-function escapeMarkdown(text: string): string {
-  return text.replace(/[_*[\]()~`>#+\-=|{}.!\\]/g, "\\$&");
-}
-
-function formatNotification(notification: OutboundNotification): string {
-  const emoji = getEmoji(notification.kind);
-  const title = escapeMarkdown(notification.title);
-  const body = notification.body ? escapeMarkdown(notification.body) : "";
-  
-  let message = `${emoji} *${title}*`;
-  
-  if (body) {
-    message += `\n${body}`;
-  }
-  
-  if (notification.projectId && notification.meta?.reference) {
-    message += `\n\n📁 Project: \`${escapeMarkdown(String(notification.meta.reference))}\``;
-  }
-  
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://helacode.lk";
-  if (notification.href && notification.href.startsWith("/")) {
-    message += `\n🔗 [View in Admin](${siteUrl}${notification.href})`;
-  }
-  
-  return message;
-}
+import {
+  getTelegramBotToken,
+  getTelegramAdminChatIds,
+  isTelegramConfigured,
+  escapeTelegramHtml,
+} from "@/lib/telegram";
 
 function getEmoji(kind: string): string {
   switch (kind) {
@@ -62,43 +34,69 @@ function getEmoji(kind: string): string {
   }
 }
 
-async function sendTelegramMessage(text: string): Promise<void> {
-  const url = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`;
+function formatNotificationHtml(notification: OutboundNotification): string {
+  const emoji = getEmoji(notification.kind);
+  const title = escapeTelegramHtml(notification.title);
+  const body = notification.body ? escapeTelegramHtml(notification.body) : "";
   
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      chat_id: TELEGRAM_CHAT_ID,
-      text,
-      parse_mode: "MarkdownV2",
-      disable_web_page_preview: true,
-    }),
-  });
+  const lines: string[] = [`<b>${emoji} ${title}</b>`];
   
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({}));
-    console.error("[telegram] Send failed:", error);
-    throw new Error("Failed to send Telegram notification");
+  if (body) {
+    lines.push(body);
   }
+  
+  if (notification.meta?.reference) {
+    lines.push("");
+    lines.push(`📁 <code>${escapeTelegramHtml(String(notification.meta.reference))}</code>`);
+  }
+  
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://helacode.lk";
+  if (notification.href && notification.href.startsWith("/")) {
+    lines.push(`🔗 <a href="${siteUrl}${notification.href}">View in Admin</a>`);
+  }
+  
+  return lines.join("\n");
+}
+
+async function sendHtmlToAdmins(html: string): Promise<boolean> {
+  const token = getTelegramBotToken();
+  const chatIds = getTelegramAdminChatIds();
+  
+  if (!token || !chatIds.length) return false;
+  
+  let success = false;
+  for (const chatId of chatIds) {
+    try {
+      const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: html,
+          parse_mode: "HTML",
+          disable_web_page_preview: true,
+        }),
+      });
+      if (response.ok) success = true;
+    } catch (error) {
+      console.error("[telegram-notifications]", error instanceof Error ? error.message : error);
+    }
+  }
+  return success;
 }
 
 export async function sendTelegramNotification(notification: OutboundNotification): Promise<void> {
-  if (!isTelegramConfigured()) {
-    return;
-  }
+  if (!isTelegramConfigured()) return;
   
-  const message = formatNotification(notification);
-  await sendTelegramMessage(message);
+  const html = formatNotificationHtml(notification);
+  await sendHtmlToAdmins(html);
 }
 
 registerNotificationChannel({
   channel: "telegram",
   enabled: () => isTelegramConfigured(),
   send: async (notification) => {
-    if (notification.audience !== "admin") {
-      return;
-    }
+    if (notification.audience !== "admin") return;
     await sendTelegramNotification(notification);
   },
 });
