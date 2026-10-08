@@ -13,7 +13,9 @@ export const primaryNav = [
   { href: "/work", label: "Work" },
   { href: "/services", label: "Services" },
   { href: "/packages", label: "Packages" },
+  { href: "/start", label: "Start" },
   { href: "/contact", label: "Contact" },
+  { href: "/portal", label: "Client Portal" },
 ] as const;
 
 export const footerNav = [
@@ -21,7 +23,9 @@ export const footerNav = [
   { href: "/work", label: "Work" },
   { href: "/services", label: "Services" },
   { href: "/packages", label: "Packages" },
+  { href: "/start", label: "Start a project" },
   { href: "/contact", label: "Contact" },
+  { href: "/portal", label: "Client Portal" },
 ] as const;
 
 export function isActivePath(pathname: string, href: string) {
@@ -30,8 +34,8 @@ export function isActivePath(pathname: string, href: string) {
 }
 
 export const ctaRoute = {
-  href: "/contact",
-  label: "Let’s Talk",
+  href: "/start",
+  label: "Start a project",
 } as const;
 
 export function workPath(slug: string) {
@@ -53,3 +57,17 @@ export function packagePath(slug: string) {
 }
 
 export const adminRoute = "/admin" as const;
+
+/** Client portal login. Authenticated home is the project dashboard. */
+export const portalRoute = "/portal" as const;
+export const portalProjectRoute = "/portal/project" as const;
+export const portalNavRoutes = {
+  dashboard: "/portal/project",
+  details: "/portal/project/details",
+  requirements: "/portal/project/requirements",
+  quotation: "/portal/project/quotation",
+  payments: "/portal/project/payments",
+  files: "/portal/project/files",
+  messages: "/portal/project/messages",
+  support: "/portal/project/support",
+} as const;

@@ -80,13 +80,14 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key
 SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
+PORTAL_SESSION_SECRET=generate-a-long-random-string-32-chars-min
 INQUIRY_WEBHOOK_URL=
 INQUIRY_WEBHOOK_SECRET=
 TELEGRAM_BOT_TOKEN=your_telegram_bot_token
 TELEGRAM_ADMIN_CHAT_ID=your_telegram_chat_id
 ```
 
-Never commit `.env.local`. `SUPABASE_SERVICE_ROLE_KEY` and `TELEGRAM_BOT_TOKEN` are server-only.
+Never commit `.env.local`. `SUPABASE_SERVICE_ROLE_KEY`, `PORTAL_SESSION_SECRET`, and `TELEGRAM_BOT_TOKEN` are server-only.
 
 ### Run
 

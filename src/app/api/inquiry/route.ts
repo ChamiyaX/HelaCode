@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { validateInquiry, type InquiryPayload } from "@/lib/contact";
 import { isRateLimited } from "@/lib/rate-limit";
+import { requestClientIp } from "@/lib/security/client-ip";
 import { isServiceRoleConfigured, isSupabaseConfigured } from "@/lib/supabase/env";
 import { createServiceClient } from "@/lib/supabase/service";
 import { notifyEnquiryTelegram } from "@/server/cms/telegram";
@@ -27,9 +28,9 @@ function readPayload(input: Record<string, unknown>): InquiryPayload {
 }
 
 export async function POST(request: Request) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const ip = requestClientIp(request);
 
-  if (isRateLimited(ip)) {
+  if (isRateLimited(`inquiry:${ip}`, 5, 10 * 60 * 1000)) {
     return NextResponse.json(
       { ok: false, error: "Please wait a moment before sending another brief." },
       { status: 429 },
@@ -87,6 +88,12 @@ export async function POST(request: Request) {
     const saved = data as { id?: string; created_at?: string } | null;
     if (saved?.id) {
       const service = [payload.websiteType, payload.package, payload.demo].filter(Boolean).join(" · ");
+      const { notifyContactEnquiry } = await import("@/server/notifications/events");
+      notifyContactEnquiry({
+        enquiryId: saved.id,
+        name: payload.name,
+        email: payload.email,
+      });
       await notifyEnquiryTelegram({
         id: saved.id,
         name: payload.name,
@@ -114,6 +121,7 @@ export async function POST(request: Request) {
         "Content-Type": "application/json",
         ...(secret ? { Authorization: `Bearer ${secret}` } : {}),
       },
+      signal: AbortSignal.timeout(8000),
       body: JSON.stringify({
         source: "helacode-contact",
         receivedAt: new Date().toISOString(),

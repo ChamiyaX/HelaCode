@@ -28,10 +28,12 @@ export default function HomePage() {
       <CtaSection
         eyebrow="Let’s work together"
         title="Have a project in mind?"
-        description="Let’s talk about what you’re looking to build."
-        ctaLabel="Let’s Talk"
-        ctaHref="/contact"
+        description="Start a guided brief, see an estimate, and follow the work in your client portal."
+        ctaLabel="Start a project"
+        ctaHref="/start"
         showPackagesLink={false}
+        secondaryHref="/contact"
+        secondaryLabel="Or send a message"
       />
     </main>
   );

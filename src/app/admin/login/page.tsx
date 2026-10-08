@@ -5,11 +5,12 @@ import { Suspense, useEffect, useState } from "react";
 import { adminJson } from "@/admin/lib/client";
 import { TextInput } from "@/admin/ui/fields";
 import { HelaCodeLogo } from "@/components/brand/HelaCodeLogo";
+import { sanitizeAdminNextPath } from "@/lib/security/safe-href";
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = searchParams.get("next") || "/admin";
+  const next = sanitizeAdminNextPath(searchParams.get("next"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -20,7 +21,7 @@ function LoginForm() {
     void adminJson<{ authenticated: boolean; configured: boolean }>("/api/admin/auth/session")
       .then((session) => {
         setConfigured(session.configured);
-        if (session.authenticated) router.replace(next.startsWith("/admin") ? next : "/admin");
+        if (session.authenticated) router.replace(next);
       })
       .catch(() => {
         setConfigured(false);
@@ -37,7 +38,7 @@ function LoginForm() {
         body: JSON.stringify({ email, password }),
       });
       router.refresh();
-      router.replace(next.startsWith("/admin") ? next : "/admin");
+      router.replace(next);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign in failed");
     } finally {

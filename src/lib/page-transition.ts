@@ -1,3 +1,5 @@
+import { isPrivateAppPath } from "@/platform/surfaces";
+
 export const TRANSITION = {
   cover: 280,
   navigate: 420,
@@ -37,7 +39,7 @@ export function publicPathFromAnchor(anchor: HTMLAnchorElement) {
 
 export function shouldPlayPublicTransition(fromPath: string, url: URL, origin: string) {
   if (url.origin !== origin) return false;
-  if (url.pathname.startsWith("/admin")) return false;
+  if (isPrivateAppPath(url.pathname)) return false;
   if (url.pathname === fromPath) return false;
   return true;
 }

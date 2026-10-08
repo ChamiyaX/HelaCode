@@ -20,7 +20,13 @@
  * Admin (auth.users row present in admin_users):
  *   - Full CRUD on content
  *   - Read/update enquiries
+ *   - Full access to platform tables (clients, client_projects, quotations, payments, files, messages)
  *   - Storage upload/replace/delete on bucket `media`
+ *   - Storage on private bucket `project-files`
+ *
+ * Client portal:
+ *   - Does not use admin_users or a password
+ *   - No anon or client RLS policy. Portal access is a later server route.
  *
  * Visitors who sign in but are not in admin_users:
  *   - Signed out on login attempt
@@ -28,6 +34,25 @@
  */
 export const permissionMatrix = {
   publicRead: ["projects", "demos", "packages", "services", "profiles", "social_links", "site_settings", "portfolio_stats"],
-  adminOnly: ["enquiries", "admin_users"],
+  adminOnly: [
+    "enquiries",
+    "admin_users",
+    "clients",
+    "client_projects",
+    "questions",
+    "question_options",
+    "question_conditions",
+    "project_answers",
+    "pricing_rules",
+    "quotations",
+    "quotation_items",
+    "quotation_change_requests",
+    "payments",
+    "project_milestones",
+    "project_activity",
+    "project_files",
+    "messages",
+    "notifications",
+  ],
   enquiryPath: "/api/inquiry",
 } as const;

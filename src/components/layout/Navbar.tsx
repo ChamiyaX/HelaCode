@@ -42,7 +42,7 @@ export function Navbar() {
       <Container className="grid h-14 grid-cols-[1fr_auto] items-center gap-3 sm:h-16 lg:grid-cols-[1fr_auto_1fr] lg:gap-6">
         <NavbarBrand className="shrink-0 justify-self-start" />
 
-        <nav className="hidden flex-nowrap items-center justify-center gap-5 lg:flex xl:gap-7" aria-label="Primary">
+        <nav className="hidden flex-nowrap items-center justify-center gap-3 lg:flex xl:gap-5" aria-label="Primary">
           {primaryNav.map((item) => {
             const active = isActivePath(pathname, item.href);
 

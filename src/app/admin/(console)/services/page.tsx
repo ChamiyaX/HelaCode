@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { adminJson } from "@/admin/lib/client";
 import { useAdminQuery } from "@/admin/lib/useAdminQuery";
+import { AdminResponsiveList, AdminTextAction } from "@/admin/ui/AdminResponsiveList";
 import { AdminButton, EmptyState, ErrorState, LoadingState, PageHeader } from "@/admin/ui/chrome";
 import { ConfirmDialog } from "@/admin/ui/ConfirmDialog";
 import type { StudioService } from "@/types/content";
@@ -26,34 +27,38 @@ export default function AdminServicesPage() {
       {data.length === 0 ? (
         <EmptyState title="No services" body="Add a service offering." action={<AdminButton href="/admin/services/new">Add service</AdminButton>} />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-white/8">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-elevated text-[12px] uppercase tracking-wide text-white/40">
-              <tr>
-                <th className="px-4 py-3 font-medium">Name</th>
-                <th className="px-4 py-3 font-medium">Who</th>
-                <th className="px-4 py-3 font-medium" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/6 bg-graphite">
-              {data.map((service) => (
-                <tr key={service.slug}>
-                  <td className="px-4 py-3">
-                    <Link href={`/admin/services/${service.slug}`} className="font-medium text-white hover:underline">
-                      {service.name}
-                    </Link>
-                  </td>
-                  <td className="max-w-md truncate px-4 py-3 text-white/55">{service.who}</td>
-                  <td className="px-4 py-3 text-right">
-                    <button type="button" className="text-[13px] text-red-300" onClick={() => setPending(service)}>
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <AdminResponsiveList
+          rows={data}
+          rowKey={(service) => service.slug}
+          mobileTitle={(service) => service.name}
+          mobileHref={(service) => `/admin/services/${service.slug}`}
+          columns={[
+            {
+              id: "name",
+              header: "Name",
+              cell: (service) => (
+                <Link
+                  href={`/admin/services/${service.slug}`}
+                  className="inline-flex min-h-11 items-center font-medium text-white hover:underline"
+                >
+                  {service.name}
+                </Link>
+              ),
+            },
+            {
+              id: "who",
+              header: "Who",
+              mobileLabel: "Who",
+              className: "max-w-md",
+              cell: (service) => <span className="text-white/55">{service.who}</span>,
+            },
+          ]}
+          actions={(service) => (
+            <AdminTextAction danger onClick={() => setPending(service)}>
+              Delete
+            </AdminTextAction>
+          )}
+        />
       )}
       <ConfirmDialog
         open={Boolean(pending)}

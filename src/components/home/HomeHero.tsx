@@ -80,8 +80,8 @@ export function HomeHero() {
                   View My Work
                 </Button>
               </Magnetic>
-              <Button href="/contact" variant="inverse" size="lg" className="h-12 w-full px-7 sm:w-auto">
-                Let’s Work Together
+              <Button href="/start" variant="inverse" size="lg" className="h-12 w-full px-7 sm:w-auto">
+                Start a project
               </Button>
             </motion.div>
           </div>

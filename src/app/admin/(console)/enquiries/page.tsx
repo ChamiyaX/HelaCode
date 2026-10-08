@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { adminJson } from "@/admin/lib/client";
 import { formatDate } from "@/admin/lib/format";
 import { useAdminQuery } from "@/admin/lib/useAdminQuery";
+import { AdminResponsiveList } from "@/admin/ui/AdminResponsiveList";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/admin/ui/chrome";
 import { Drawer } from "@/admin/ui/Drawer";
 import { StatusBadge, StatusSelect } from "@/admin/ui/StatusBadge";
@@ -49,7 +50,7 @@ export default function AdminEnquiriesPage() {
             key={status}
             type="button"
             onClick={() => setFilter(status)}
-            className={`rounded-full px-3 py-1 text-[12px] ${
+            className={`min-h-11 rounded-full px-4 py-2 text-[12px] ${
               filter === status ? "bg-maroon text-white" : "bg-white/8 text-white/60"
             }`}
           >
@@ -60,38 +61,57 @@ export default function AdminEnquiriesPage() {
       {rows.length === 0 ? (
         <EmptyState title="No enquiries" body="New contact form submissions will appear here with status New." />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-white/8">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-elevated text-[12px] uppercase tracking-wide text-white/40">
-              <tr>
-                <th className="px-4 py-3 font-medium">Name</th>
-                <th className="px-4 py-3 font-medium">Email</th>
-                <th className="px-4 py-3 font-medium">Business</th>
-                <th className="px-4 py-3 font-medium">Package</th>
-                <th className="px-4 py-3 font-medium">Date</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/6 bg-graphite">
-              {rows.map((enquiry) => (
-                <tr
-                  key={enquiry.id}
-                  className="cursor-pointer hover:bg-white/4"
-                  onClick={() => setSelectedId(enquiry.id)}
-                >
-                  <td className="px-4 py-3 font-medium text-white">{enquiry.name}</td>
-                  <td className="px-4 py-3 text-white/65">{enquiry.email}</td>
-                  <td className="px-4 py-3 text-white/65">{enquiry.business || "—"}</td>
-                  <td className="px-4 py-3 text-white/65">{enquiry.package || "—"}</td>
-                  <td className="px-4 py-3 text-white/55">{formatDate(enquiry.date)}</td>
-                  <td className="px-4 py-3">
-                    <StatusBadge status={enquiry.status} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <AdminResponsiveList
+          rows={rows}
+          rowKey={(enquiry) => enquiry.id}
+          onRowClick={(enquiry) => setSelectedId(enquiry.id)}
+          mobileTitle={(enquiry) => (
+            <button
+              type="button"
+              onClick={() => setSelectedId(enquiry.id)}
+              className="min-h-11 w-full text-left font-medium text-white underline-offset-2 hover:underline"
+            >
+              {enquiry.name}
+            </button>
+          )}
+          mobileAside={(enquiry) => <StatusBadge status={enquiry.status} />}
+          columns={[
+            {
+              id: "name",
+              header: "Name",
+              cell: (enquiry) => <span className="font-medium text-white">{enquiry.name}</span>,
+            },
+            {
+              id: "email",
+              header: "Email",
+              mobileLabel: "Email",
+              cell: (enquiry) => <span className="text-white/65">{enquiry.email}</span>,
+            },
+            {
+              id: "business",
+              header: "Business",
+              mobileLabel: "Business",
+              cell: (enquiry) => <span className="text-white/65">{enquiry.business || "—"}</span>,
+            },
+            {
+              id: "package",
+              header: "Package",
+              mobileLabel: "Package",
+              cell: (enquiry) => <span className="text-white/65">{enquiry.package || "—"}</span>,
+            },
+            {
+              id: "date",
+              header: "Date",
+              mobileLabel: "Date",
+              cell: (enquiry) => <span className="text-white/55">{formatDate(enquiry.date)}</span>,
+            },
+            {
+              id: "status",
+              header: "Status",
+              cell: (enquiry) => <StatusBadge status={enquiry.status} />,
+            },
+          ]}
+        />
       )}
 
       <Drawer open={Boolean(selected)} title={selected?.name ?? "Enquiry"} onClose={() => setSelectedId(null)}>
@@ -132,7 +152,7 @@ function EnquiryDetail({
     <div className="space-y-4 text-sm">
       <div className="flex items-center justify-between gap-3">
         <StatusSelect value={enquiry.status} disabled={updating} onChange={onStatus} />
-        <Link href={`/admin/enquiries/${enquiry.id}`} className="text-[13px] text-[#93c5fd]">
+        <Link href={`/admin/enquiries/${enquiry.id}`} className="inline-flex min-h-11 items-center text-[13px] text-[#93c5fd]">
           Open page
         </Link>
       </div>

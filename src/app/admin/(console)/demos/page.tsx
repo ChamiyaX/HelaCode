@@ -5,6 +5,7 @@ import { useState } from "react";
 import { adminJson } from "@/admin/lib/client";
 import { formatMoney } from "@/admin/lib/format";
 import { useAdminQuery } from "@/admin/lib/useAdminQuery";
+import { AdminResponsiveList, AdminTextAction } from "@/admin/ui/AdminResponsiveList";
 import { AdminButton, EmptyState, ErrorState, LoadingState, PageHeader } from "@/admin/ui/chrome";
 import { ConfirmDialog } from "@/admin/ui/ConfirmDialog";
 import type { WebsiteDemo } from "@/types/content";
@@ -27,38 +28,53 @@ export default function AdminDemosPage() {
       {data.length === 0 ? (
         <EmptyState title="No demos" body="Add a premade website to the showroom." action={<AdminButton href="/admin/demos/new">Add demo</AdminButton>} />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-white/8">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-elevated text-[12px] uppercase tracking-wide text-white/40">
-              <tr>
-                <th className="px-4 py-3 font-medium">Name</th>
-                <th className="px-4 py-3 font-medium">Category</th>
-                <th className="px-4 py-3 font-medium">Price</th>
-                <th className="px-4 py-3 font-medium">Featured</th>
-                <th className="px-4 py-3 font-medium" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/6 bg-graphite">
-              {data.map((demo) => (
-                <tr key={demo.slug}>
-                  <td className="px-4 py-3">
-                    <Link href={`/admin/demos/${demo.slug}`} className="font-medium text-white hover:underline">
-                      {demo.name}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3 text-white/65">{demo.category}</td>
-                  <td className="px-4 py-3 text-white/65">{formatMoney(demo.startingPrice, demo.currency)}</td>
-                  <td className="px-4 py-3 text-white/65">{demo.featured ? "Yes" : "—"}</td>
-                  <td className="px-4 py-3 text-right">
-                    <button type="button" className="text-[13px] text-red-300" onClick={() => setPending(demo)}>
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <AdminResponsiveList
+          rows={data}
+          rowKey={(demo) => demo.slug}
+          mobileTitle={(demo) => demo.name}
+          mobileHref={(demo) => `/admin/demos/${demo.slug}`}
+          mobileAside={(demo) =>
+            demo.featured ? <span className="text-[11px] font-medium text-gold">Featured</span> : null
+          }
+          columns={[
+            {
+              id: "name",
+              header: "Name",
+              cell: (demo) => (
+                <Link
+                  href={`/admin/demos/${demo.slug}`}
+                  className="inline-flex min-h-11 items-center font-medium text-white hover:underline"
+                >
+                  {demo.name}
+                </Link>
+              ),
+            },
+            {
+              id: "category",
+              header: "Category",
+              mobileLabel: "Category",
+              cell: (demo) => <span className="text-white/65">{demo.category}</span>,
+            },
+            {
+              id: "price",
+              header: "Price",
+              mobileLabel: "Price",
+              cell: (demo) => (
+                <span className="text-white/65">{formatMoney(demo.startingPrice, demo.currency)}</span>
+              ),
+            },
+            {
+              id: "featured",
+              header: "Featured",
+              cell: (demo) => <span className="text-white/65">{demo.featured ? "Yes" : "—"}</span>,
+            },
+          ]}
+          actions={(demo) => (
+            <AdminTextAction danger onClick={() => setPending(demo)}>
+              Delete
+            </AdminTextAction>
+          )}
+        />
       )}
       <ConfirmDialog
         open={Boolean(pending)}

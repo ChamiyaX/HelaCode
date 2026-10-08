@@ -1,16 +1,17 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  BarChart3,
-  Briefcase,
-  FolderKanban,
+  Banknote,
+  Bell,
+  CircleDollarSign,
+  ClipboardList,
+  FileText,
+  FolderOpen,
   Inbox,
   LayoutDashboard,
-  LayoutGrid,
-  MessageCircle,
-  Package,
+  ListChecks,
+  MessagesSquare,
   Settings,
-  Share2,
-  UserRound,
+  Users,
 } from "lucide-react";
 
 export const adminConfig = {
@@ -24,16 +25,32 @@ export type AdminNavItem = {
   icon: LucideIcon;
 };
 
+/** Primary ops navigation — CMS website tools live under Settings. */
 export const adminNav: AdminNavItem[] = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/admin/projects", label: "My Works", icon: FolderKanban },
-  { href: "/admin/demos", label: "Demo Websites", icon: LayoutGrid },
-  { href: "/admin/packages", label: "Packages", icon: Package },
-  { href: "/admin/services", label: "Services", icon: Briefcase },
-  { href: "/admin/about", label: "About", icon: UserRound },
-  { href: "/admin/stats", label: "Portfolio Stats", icon: BarChart3 },
-  { href: "/admin/social", label: "Social Links", icon: Share2 },
-  { href: "/admin/whatsapp", label: "WhatsApp", icon: MessageCircle },
-  { href: "/admin/enquiries", label: "Enquiries", icon: Inbox },
+  { href: "/admin/leads", label: "Leads", icon: Inbox },
+  { href: "/admin/clients", label: "Clients", icon: Users },
+  { href: "/admin/client-projects", label: "Projects", icon: ClipboardList },
+  { href: "/admin/questions", label: "Questions", icon: ListChecks },
+  { href: "/admin/pricing", label: "Pricing", icon: CircleDollarSign },
+  { href: "/admin/quotations", label: "Quotations", icon: FileText },
+  { href: "/admin/payments", label: "Payments", icon: Banknote },
+  { href: "/admin/project-files", label: "Files", icon: FolderOpen },
+  { href: "/admin/messages", label: "Messages", icon: MessagesSquare },
+  { href: "/admin/notifications", label: "Notifications", icon: Bell },
   { href: "/admin/settings", label: "Settings", icon: Settings },
+];
+
+/** Website / CMS tools linked from Settings (not in the main sidebar). */
+export const adminWebsiteLinks: { href: string; label: string; description: string }[] = [
+  { href: "/admin/projects", label: "My Works", description: "Portfolio case studies on the public site" },
+  { href: "/admin/demos", label: "Demo Websites", description: "Demo gallery entries" },
+  { href: "/admin/packages", label: "Packages", description: "Public package cards" },
+  { href: "/admin/services", label: "Services", description: "Services page content" },
+  { href: "/admin/about", label: "About", description: "About page copy and portrait" },
+  { href: "/admin/stats", label: "Portfolio Stats", description: "Homepage metric strip" },
+  { href: "/admin/social", label: "Social Links", description: "Profile URLs in the footer" },
+  { href: "/admin/whatsapp", label: "WhatsApp", description: "Floating contact button" },
+  { href: "/admin/enquiries", label: "Contact enquiries", description: "Form submissions (also under Leads)" },
+  { href: "/admin/settings/notifications", label: "Telegram alerts", description: "Outbound Telegram for contact enquiries" },
 ];

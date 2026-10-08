@@ -1,0 +1,233 @@
+import { notifyAdmins, notifyClient } from "@/server/notifications/emit";
+
+/** Fire-and-forget helpers used beside activity logging. */
+
+export function notifyProjectSubmitted(input: {
+  projectId: string;
+  reference: string;
+  projectName: string;
+}) {
+  void notifyAdmins({
+    kind: "project.submitted",
+    title: "New project submitted",
+    body: `${input.reference} · ${input.projectName}`,
+    projectId: input.projectId,
+    href: `/admin/client-projects/${input.projectId}`,
+    meta: { reference: input.reference },
+  });
+  void notifyClient({
+    kind: "project.submitted",
+    title: "We received your project brief",
+    body: `Your reference is ${input.reference}. We’ll review it and follow up here.`,
+    projectId: input.projectId,
+    href: "/portal/project",
+    meta: { reference: input.reference },
+  });
+}
+
+export function notifyContactEnquiry(input: { enquiryId: string; name: string; email: string }) {
+  void notifyAdmins({
+    kind: "enquiry.new",
+    title: "New contact enquiry",
+    body: `${input.name} · ${input.email}`,
+    href: `/admin/enquiries/${input.enquiryId}`,
+    meta: { enquiryId: input.enquiryId },
+  });
+}
+
+export function notifyQuotationCreated(input: {
+  projectId: string;
+  quotationId: string;
+  number: string;
+}) {
+  void notifyAdmins({
+    kind: "quotation.created",
+    title: "Quotation created",
+    body: `${input.number} saved as draft`,
+    projectId: input.projectId,
+    href: `/admin/quotations/${input.quotationId}`,
+    meta: { quotationId: input.quotationId },
+  });
+}
+
+export function notifyQuotationSent(input: {
+  projectId: string;
+  quotationId: string;
+  number: string;
+}) {
+  void notifyClient({
+    kind: "quotation.sent",
+    title: "Official quotation ready",
+    body: `${input.number} is ready for your review.`,
+    projectId: input.projectId,
+    href: `/portal/quotations/${input.quotationId}`,
+    meta: { quotationId: input.quotationId },
+  });
+  void notifyClient({
+    kind: "client.action_required",
+    title: "Action required: review quotation",
+    body: "Please accept the quotation or request changes.",
+    projectId: input.projectId,
+    href: `/portal/quotations/${input.quotationId}`,
+    meta: { quotationId: input.quotationId, action: "quotation_approval" },
+  });
+  void notifyAdmins({
+    kind: "quotation.sent",
+    title: "Quotation sent to client",
+    body: input.number,
+    projectId: input.projectId,
+    href: `/admin/quotations/${input.quotationId}`,
+    meta: { quotationId: input.quotationId },
+  });
+}
+
+export function notifyQuotationAccepted(input: {
+  projectId: string;
+  quotationId: string;
+  number: string;
+}) {
+  void notifyAdmins({
+    kind: "quotation.accepted",
+    title: "Quotation accepted",
+    body: `Client accepted ${input.number}`,
+    projectId: input.projectId,
+    href: `/admin/client-projects/${input.projectId}`,
+    meta: { quotationId: input.quotationId },
+  });
+  void notifyClient({
+    kind: "quotation.accepted",
+    title: "Quotation accepted",
+    body: `Thanks — ${input.number} is confirmed. Advance payment is the next step.`,
+    projectId: input.projectId,
+    href: "/portal/project/payments",
+    meta: { quotationId: input.quotationId },
+  });
+  void notifyClient({
+    kind: "client.action_required",
+    title: "Action required: advance payment",
+    body: "Complete the advance payment so work can continue.",
+    projectId: input.projectId,
+    href: "/portal/project/payments",
+    meta: { action: "advance_payment" },
+  });
+}
+
+export function notifyQuotationChangeRequested(input: {
+  projectId: string;
+  quotationId: string;
+  number: string;
+}) {
+  void notifyAdmins({
+    kind: "quotation.change_requested",
+    title: "Quotation change requested",
+    body: `Client asked for changes on ${input.number}`,
+    projectId: input.projectId,
+    href: `/admin/quotations/${input.quotationId}`,
+    meta: { quotationId: input.quotationId },
+  });
+  void notifyClient({
+    kind: "quotation.change_requested",
+    title: "Change request received",
+    body: "HelaCode will review your notes and update the quotation.",
+    projectId: input.projectId,
+    href: `/portal/quotations/${input.quotationId}`,
+    meta: { quotationId: input.quotationId },
+  });
+}
+
+export function notifyPaymentRecorded(input: {
+  projectId: string;
+  paymentId: string;
+  reference: string;
+  amountLabel: string;
+  statusLabel: string;
+}) {
+  void notifyClient({
+    kind: "payment.recorded",
+    title: "Payment update",
+    body: `${input.reference} · ${input.amountLabel} · ${input.statusLabel}`,
+    projectId: input.projectId,
+    href: "/portal/project/payments",
+    meta: { paymentId: input.paymentId },
+  });
+  void notifyAdmins({
+    kind: "payment.recorded",
+    title: "Payment recorded",
+    body: `${input.reference} · ${input.amountLabel} · ${input.statusLabel}`,
+    projectId: input.projectId,
+    href: `/admin/payments/${input.paymentId}`,
+    meta: { paymentId: input.paymentId },
+  });
+}
+
+export function notifyNewMessage(input: {
+  projectId: string;
+  from: "admin" | "client";
+  preview: string;
+}) {
+  if (input.from === "client") {
+    void notifyAdmins({
+      kind: "message.new",
+      title: "New client message",
+      body: input.preview,
+      projectId: input.projectId,
+      href: `/admin/messages/${input.projectId}`,
+    });
+  } else {
+    void notifyClient({
+      kind: "message.new",
+      title: "New message from HelaCode",
+      body: input.preview,
+      projectId: input.projectId,
+      href: "/portal/project/messages",
+    });
+  }
+}
+
+export function notifyProjectStatusChanged(input: {
+  projectId: string;
+  statusLabel: string;
+  summary: string;
+}) {
+  void notifyClient({
+    kind: "project.status_changed",
+    title: "Project status updated",
+    body: `${input.statusLabel}. ${input.summary}`.trim(),
+    projectId: input.projectId,
+    href: "/portal/project/details",
+    meta: { statusLabel: input.statusLabel },
+  });
+  void notifyAdmins({
+    kind: "project.status_changed",
+    title: "Project status changed",
+    body: input.summary,
+    projectId: input.projectId,
+    href: `/admin/client-projects/${input.projectId}`,
+  });
+}
+
+export function notifyFileUploaded(input: {
+  projectId: string;
+  by: "admin" | "client";
+  fileName: string;
+}) {
+  if (input.by === "client") {
+    void notifyAdmins({
+      kind: "file.uploaded",
+      title: "Client uploaded a file",
+      body: input.fileName,
+      projectId: input.projectId,
+      href: "/admin/project-files",
+      meta: { fileName: input.fileName },
+    });
+  } else {
+    void notifyClient({
+      kind: "file.uploaded",
+      title: "New file shared with you",
+      body: input.fileName,
+      projectId: input.projectId,
+      href: "/portal/project/files",
+      meta: { fileName: input.fileName },
+    });
+  }
+}

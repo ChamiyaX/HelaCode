@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { adminJson } from "@/admin/lib/client";
 import { useAdminQuery } from "@/admin/lib/useAdminQuery";
+import { AdminResponsiveList, AdminTextAction } from "@/admin/ui/AdminResponsiveList";
 import { AdminButton, EmptyState, ErrorState, LoadingState, PageHeader } from "@/admin/ui/chrome";
 import { ConfirmDialog } from "@/admin/ui/ConfirmDialog";
 import type { WebsiteProject } from "@/types/content";
@@ -74,96 +75,118 @@ export default function AdminProjectsPage() {
           action={<AdminButton href="/admin/projects/new">Add work</AdminButton>}
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-white/8">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-elevated text-[12px] uppercase tracking-wide text-white/40">
-              <tr>
-                <th className="px-4 py-3 font-medium">Order</th>
-                <th className="px-4 py-3 font-medium">Title</th>
-                <th className="px-4 py-3 font-medium">Category</th>
-                <th className="px-4 py-3 font-medium">Published</th>
-                <th className="px-4 py-3 font-medium">Featured</th>
-                <th className="px-4 py-3 font-medium" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/6 bg-graphite">
-              {works.map((project, index) => (
-                <tr key={project.slug} className="hover:bg-white/3">
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        className="min-h-8 min-w-8 text-white/50 hover:text-white disabled:opacity-30"
-                        disabled={busy || index === 0}
-                        onClick={() => void move(project.slug, -1)}
-                      >
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        className="min-h-8 min-w-8 text-white/50 hover:text-white disabled:opacity-30"
-                        disabled={busy || index === works.length - 1}
-                        onClick={() => void move(project.slug, 1)}
-                      >
-                        ↓
-                      </button>
-                      <span className="w-6 text-center text-white/45">{index + 1}</span>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <Link href={`/admin/projects/${project.slug}`} className="font-medium text-white hover:underline">
-                      {project.title}
-                    </Link>
-                    <p className="text-[12px] text-white/35">{project.slug}</p>
-                  </td>
-                  <td className="px-4 py-3 text-white/65">{project.category}</td>
-                  <td className="px-4 py-3">
+        <AdminResponsiveList
+          rows={works}
+          rowKey={(project) => project.slug}
+          mobileTitle={(project) => (
+            <>
+              <span className="block">{project.title}</span>
+              <span className="mt-0.5 block text-[12px] font-normal text-white/35">{project.slug}</span>
+            </>
+          )}
+          mobileHref={(project) => `/admin/projects/${project.slug}`}
+          mobileAside={(project) => (
+            <span className="text-[11px] font-medium text-gold">
+              {project.published ? "Published" : "Unpublished"}
+            </span>
+          )}
+          columns={[
+            {
+              id: "order",
+              header: "Order",
+              mobileLabel: "Order",
+              cell: (project) => {
+                const index = works.findIndex((item) => item.slug === project.slug);
+                return (
+                  <div className="flex items-center justify-end gap-1 md:justify-start">
                     <button
                       type="button"
-                      className="text-[13px] text-[#93c5fd] disabled:opacity-40"
-                      disabled={busy}
-                      onClick={() => void patch(project.slug, { published: !project.published })}
+                      className="min-h-11 min-w-11 text-white/50 hover:text-white disabled:opacity-30"
+                      disabled={busy || index === 0}
+                      onClick={() => void move(project.slug, -1)}
+                      aria-label={`Move ${project.title} up`}
                     >
-                      {project.published ? "Published" : "Unpublished"}
+                      ↑
                     </button>
-                  </td>
-                  <td className="px-4 py-3">
                     <button
                       type="button"
-                      className="text-[13px] text-[#93c5fd] disabled:opacity-40"
-                      disabled={busy}
-                      onClick={() => void patch(project.slug, { featured: !project.featured })}
+                      className="min-h-11 min-w-11 text-white/50 hover:text-white disabled:opacity-30"
+                      disabled={busy || index === works.length - 1}
+                      onClick={() => void move(project.slug, 1)}
+                      aria-label={`Move ${project.title} down`}
                     >
-                      {project.featured ? "Featured" : "—"}
+                      ↓
                     </button>
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="flex flex-wrap justify-end gap-3">
-                      <Link href={`/admin/projects/${project.slug}`} className="text-[13px] text-[#93c5fd]">
-                        Edit
-                      </Link>
-                      <button
-                        type="button"
-                        className="text-[13px] text-[#93c5fd] disabled:opacity-40"
-                        disabled={busy}
-                        onClick={() => void duplicate(project.slug)}
-                      >
-                        Duplicate
-                      </button>
-                      <button
-                        type="button"
-                        className="text-[13px] text-red-300"
-                        onClick={() => setPending(project)}
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    <span className="w-6 text-center text-white/45">{index + 1}</span>
+                  </div>
+                );
+              },
+            },
+            {
+              id: "title",
+              header: "Title",
+              cell: (project) => (
+                <>
+                  <Link
+                    href={`/admin/projects/${project.slug}`}
+                    className="inline-flex min-h-11 items-center font-medium text-white hover:underline"
+                  >
+                    {project.title}
+                  </Link>
+                  <p className="text-[12px] text-white/35">{project.slug}</p>
+                </>
+              ),
+            },
+            {
+              id: "category",
+              header: "Category",
+              mobileLabel: "Category",
+              cell: (project) => <span className="text-white/65">{project.category}</span>,
+            },
+            {
+              id: "published",
+              header: "Published",
+              mobileLabel: "Published",
+              cell: (project) => (
+                <AdminTextAction
+                  disabled={busy}
+                  onClick={() => void patch(project.slug, { published: !project.published })}
+                >
+                  {project.published ? "Published" : "Unpublished"}
+                </AdminTextAction>
+              ),
+            },
+            {
+              id: "featured",
+              header: "Featured",
+              mobileLabel: "Featured",
+              cell: (project) => (
+                <AdminTextAction
+                  disabled={busy}
+                  onClick={() => void patch(project.slug, { featured: !project.featured })}
+                >
+                  {project.featured ? "Featured" : "—"}
+                </AdminTextAction>
+              ),
+            },
+          ]}
+          actions={(project) => (
+            <>
+              <Link
+                href={`/admin/projects/${project.slug}`}
+                className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 text-[13px] font-medium text-[#93c5fd] hover:text-white"
+              >
+                Edit
+              </Link>
+              <AdminTextAction disabled={busy} onClick={() => void duplicate(project.slug)}>
+                Duplicate
+              </AdminTextAction>
+              <AdminTextAction danger onClick={() => setPending(project)}>
+                Delete
+              </AdminTextAction>
+            </>
+          )}
+        />
       )}
       <ConfirmDialog
         open={Boolean(pending)}

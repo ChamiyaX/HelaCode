@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { adminWebsiteLinks } from "@/admin/config";
 import { AdminApiError, adminJson } from "@/admin/lib/client";
 import { useAdminQuery } from "@/admin/lib/useAdminQuery";
 import { AdminButton, ErrorState, LoadingState, PageHeader } from "@/admin/ui/chrome";
@@ -46,7 +47,27 @@ export default function AdminSettingsPage() {
 
   return (
     <div>
-      <PageHeader title="Settings" description="Studio configuration and authentication status." />
+      <PageHeader title="Settings" description="Studio configuration, website CMS tools, and authentication." />
+
+      <section className="mb-8">
+        <h2 className="text-sm font-semibold text-white">Website content</h2>
+        <p className="mt-1 text-sm text-white/45">
+          Public marketing pages. Delivery ops stay in the main sidebar.
+        </p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {adminWebsiteLinks.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="rounded-xl border border-white/8 bg-elevated p-4 transition hover:border-white/16"
+            >
+              <p className="text-sm font-medium text-white">{item.label}</p>
+              <p className="mt-1 text-[12px] text-white/45">{item.description}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       <div className="grid max-w-xl gap-4">
         <div className="rounded-xl border border-white/8 bg-elevated p-5 text-sm text-white/60">
           <p>{data.note}</p>

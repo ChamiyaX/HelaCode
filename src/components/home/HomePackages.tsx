@@ -55,8 +55,8 @@ export async function HomePackages() {
         <Reveal>
           <p className="mt-12 text-sm text-cool">
             Not sure which one?{" "}
-            <Link href="/contact" className="text-gold underline-offset-4 hover:underline">
-              Let’s Talk
+            <Link href="/start" className="text-gold underline-offset-4 hover:underline">
+              Start a project
             </Link>
           </p>
         </Reveal>

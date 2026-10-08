@@ -37,8 +37,8 @@ export async function HomeAbout() {
               <Button href="/about" variant="secondary">
                 More about me
               </Button>
-              <Link href="/contact" className="text-sm text-gold underline-offset-4 hover:underline">
-                Let’s work together
+              <Link href="/start" className="inline-flex min-h-11 items-center text-sm text-gold underline-offset-4 hover:underline">
+                Start a project
               </Link>
             </div>
           </div>

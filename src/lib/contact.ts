@@ -80,9 +80,14 @@ export function validateInquiry(payload: InquiryPayload) {
   if (!payload.name.trim() || payload.name.trim().length < 2) {
     return "Please add your name.";
   }
+  if (payload.name.trim().length > 120) return "Please keep your name under 120 characters.";
   if (!emailPattern.test(payload.email.trim())) {
     return "Please add a valid email.";
   }
+  if (payload.email.trim().length > 200) return "Please keep your email under 200 characters.";
+  if (payload.phone.trim().length > 40) return "Please keep your phone under 40 characters.";
+  if (payload.company.trim().length > 160) return "Please keep the company name under 160 characters.";
+  if (payload.description.trim().length > 4000) return "Please keep your note under 4000 characters.";
   if (!payload.description.trim() || payload.description.trim().length < 12) {
     return "Please add a short note about the project.";
   }

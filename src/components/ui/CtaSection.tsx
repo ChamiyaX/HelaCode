@@ -12,6 +12,8 @@ type CtaSectionProps = {
   ctaLabel?: string;
   ctaHref?: string;
   showPackagesLink?: boolean;
+  secondaryHref?: string;
+  secondaryLabel?: string;
   className?: string;
 };
 
@@ -22,6 +24,8 @@ export function CtaSection({
   ctaLabel = "Let’s Talk",
   ctaHref = "/contact",
   showPackagesLink = true,
+  secondaryHref,
+  secondaryLabel,
   className,
 }: CtaSectionProps) {
   return (
@@ -42,6 +46,14 @@ export function CtaSection({
               {ctaLabel}
             </Button>
           </Magnetic>
+          {secondaryHref && secondaryLabel ? (
+            <Link
+              href={secondaryHref}
+              className="inline-flex min-h-11 items-center text-sm text-soft/70 underline-offset-4 hover:text-soft hover:underline"
+            >
+              {secondaryLabel}
+            </Link>
+          ) : null}
           {showPackagesLink ? (
             <Link
               href="/packages"

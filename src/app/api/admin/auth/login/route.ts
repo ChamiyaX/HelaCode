@@ -1,17 +1,18 @@
 import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { isRateLimited } from "@/lib/rate-limit";
+import { requestClientIp } from "@/lib/security/client-ip";
 import { isServiceRoleConfigured, isSupabaseConfigured, getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/env";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export async function POST(request: Request) {
+  const ip = requestClientIp(request);
+  if (isRateLimited(`admin-login:${ip}`, 12, 15 * 60 * 1000)) {
+    return NextResponse.json({ error: "Please wait a moment, then try again." }, { status: 429 });
+  }
+
   if (!isSupabaseConfigured()) {
-    return NextResponse.json(
-      {
-        error:
-          "Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local, then restart npm run dev.",
-      },
-      { status: 503 },
-    );
+    return NextResponse.json({ error: "Admin sign-in is unavailable." }, { status: 503 });
   }
 
   let body: { email?: string; password?: string };
@@ -47,22 +48,7 @@ export async function POST(request: Request) {
 
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error || !data.user) {
-    if (error?.code === "email_not_confirmed") {
-      return NextResponse.json(
-        {
-          error: "This email is not confirmed. In Supabase: Authentication → Users → confirm the user.",
-        },
-        { status: 401 },
-      );
-    }
-    return NextResponse.json(
-      {
-        error: error?.message && error.message !== "Invalid login credentials"
-          ? error.message
-          : "Invalid email or password.",
-      },
-      { status: 401 },
-    );
+    return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
   }
 
   let isAdmin = false;
@@ -85,13 +71,7 @@ export async function POST(request: Request) {
 
   if (!isAdmin) {
     await supabase.auth.signOut();
-    return NextResponse.json(
-      {
-        error:
-          "This account is not an admin. In Supabase: Authentication → Users (create the user), then SQL: insert into admin_users (user_id, email) values ('USER_UUID', 'email@domain.com');",
-      },
-      { status: 403 },
-    );
+    return NextResponse.json({ error: "Not authorized." }, { status: 403 });
   }
 
   const response = NextResponse.json({ ok: true });

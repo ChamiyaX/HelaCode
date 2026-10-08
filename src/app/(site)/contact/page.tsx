@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ContactHero } from "@/components/contact/ContactHero";
 import { ContactForm } from "@/components/contact/ContactForm";
 import { ContactChannels } from "@/components/contact/ContactChannels";
@@ -59,6 +60,9 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
             <p className="mt-4 max-w-xl text-lg text-cool">
               Fill in what you know. Leave the rest blank.
             </p>
+            <Link href="/start" className="mt-4 inline-flex min-h-11 items-center text-sm text-gold underline-offset-4 hover:underline">
+              Prefer a guided project brief?
+            </Link>
             <div className="mt-12">
               <ContactForm
                 defaultPackage={selectedPackage?.slug}
