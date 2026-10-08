@@ -75,7 +75,14 @@ export function NotificationCenter({
   }, [apiPath]);
 
   useEffect(() => {
-    void load();
+    let mounted = true;
+    async function init() {
+      if (mounted) await load();
+    }
+    void init();
+    return () => {
+      mounted = false;
+    };
   }, [load]);
 
   const visible = useMemo(() => {

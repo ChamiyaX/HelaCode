@@ -54,9 +54,16 @@ export function NotificationBell({
   }, [apiPath]);
 
   useEffect(() => {
-    void refresh();
+    let mounted = true;
+    async function init() {
+      if (mounted) await refresh();
+    }
+    void init();
     const timer = window.setInterval(() => void refresh(), 45_000);
-    return () => window.clearInterval(timer);
+    return () => {
+      mounted = false;
+      window.clearInterval(timer);
+    };
   }, [refresh]);
 
   useEffect(() => {
