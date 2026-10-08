@@ -28,6 +28,11 @@ export function DynamicQuestionField({
 }) {
   const [uploadingFiles, setUploadingFiles] = useState<string[]>([]);
   const selected = answers[question.key];
+  
+  // Debug: log selected files
+  if (question.answerType === "file" && selected) {
+    console.log("[file-field]", question.key, "selected:", selected, "isFileList:", isFileAnswerList(selected));
+  }
   const selectedValues =
     Array.isArray(selected) && selected.every((item) => typeof item === "string") ? selected : [];
   const textValue = typeof selected === "string" ? selected : "";
@@ -150,9 +155,10 @@ export function DynamicQuestionField({
           </AnimatePresence>
           
           {/* Uploaded files list */}
-          <AnimatePresence>
+          <AnimatePresence mode="popLayout">
             {isFileAnswerList(selected) && selected.length > 0 && (
               <motion.ul
+                key={`files-${selected.length}`}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 className="mt-3 space-y-2"
