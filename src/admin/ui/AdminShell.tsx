@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { LogOut, Menu, X } from "lucide-react";
 import { adminConfig, adminNav } from "@/admin/config";
 import { adminJson } from "@/admin/lib/client";
@@ -25,12 +25,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const prevPathname = useRef(pathname);
 
-  useEffect(() => {
-    // Close mobile menu on route change
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: sync UI with route
-    setOpen(false);
-  }, [pathname]);
+  /* eslint-disable react-hooks/refs -- close menu on route change */
+  if (prevPathname.current !== pathname) {
+    prevPathname.current = pathname;
+    if (open) setOpen(false);
+  }
+  /* eslint-enable react-hooks/refs */
 
   async function signOut() {
     setSigningOut(true);

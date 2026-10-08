@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { adminJson } from "@/admin/lib/client";
 import { formatDate } from "@/admin/lib/format";
 import { useAdminQuery } from "@/admin/lib/useAdminQuery";
@@ -45,15 +45,16 @@ export default function AdminClientProjectDetailPage() {
   const [milestone, setMilestone] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const prevDataId = useRef<string | undefined>(undefined);
 
-  useEffect(() => {
-    if (!data) return;
-    // Sync local form state with fetched data
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: sync form with server data
+  /* eslint-disable react-hooks/refs -- sync editable fields when data changes */
+  if (data && data.id !== prevDataId.current) {
+    prevDataId.current = data.id;
     setStatus(data.status);
     setProgress(data.progress);
     setMilestone(data.currentMilestone || data.journeyTitles[0] || "");
-  }, [data]);
+  }
+  /* eslint-enable react-hooks/refs */
 
   if (loading) return <LoadingState label="Loading project…" />;
   if (error || !data) {
