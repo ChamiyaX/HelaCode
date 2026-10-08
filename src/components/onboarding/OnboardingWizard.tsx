@@ -300,17 +300,60 @@ export function OnboardingWizard() {
   }
 
   async function upload(question: QuestionnaireQuestion, list: FileList | null) {
-    if (!list?.length || !token) {
-      setError("Save this step first, then upload the file.");
+    if (!list?.length) {
       return;
     }
+    
     setPending(true);
     setError("");
+    
     try {
+      let currentToken = token;
+      
+      if (!currentToken) {
+        const saveResponse = await fetch("/api/onboarding", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            token: undefined,
+            step,
+            answers,
+            intent: "save",
+            startedAt: startedAt.current,
+            website: honeypot.current?.value ?? "",
+          }),
+        });
+        const saveResult = (await saveResponse.json()) as Draft & { ok?: boolean; error?: string };
+        if (!saveResponse.ok || !saveResult.ok || !saveResult.token) {
+          setError("Please fill in your details first, then upload the file.");
+          return;
+        }
+        remember(saveResult);
+        currentToken = saveResult.token;
+      } else {
+        const saveResponse = await fetch("/api/onboarding", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            token: currentToken,
+            step,
+            answers,
+            intent: "save",
+            startedAt: startedAt.current,
+            website: honeypot.current?.value ?? "",
+          }),
+        });
+        const saveResult = (await saveResponse.json()) as Draft & { ok?: boolean; error?: string };
+        if (saveResponse.ok && saveResult.ok) {
+          remember(saveResult);
+          currentToken = saveResult.token || currentToken;
+        }
+      }
+      
       for (const file of [...list]) {
         const body = new FormData();
         body.set("file", file);
-        body.set("token", token);
+        body.set("token", currentToken);
         body.set("field", question.key);
         const response = await fetch("/api/onboarding/upload", { method: "POST", body });
         const result = (await response.json()) as { ok?: boolean; error?: string; files?: FileAnswer[] };
