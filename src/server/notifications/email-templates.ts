@@ -40,10 +40,8 @@ export function projectSubmittedEmail(input: {
           <!-- Logo -->
           <tr>
             <td align="center" style="padding-bottom: 32px;">
-              <h1 style="margin: 0; font-family: Georgia, serif; font-size: 28px; font-weight: 700; color: #d4af37;">
-                &lt;H&gt; HelaCode
-              </h1>
-              <p style="margin: 6px 0 0 0; font-size: 10px; color: #71717a; text-transform: uppercase; letter-spacing: 2px;">
+              <img src="https://helacode.lk/brand/helacode-logo.png" alt="HelaCode" width="200" style="display: block; max-width: 200px; height: auto;" />
+              <p style="margin: 10px 0 0 0; font-size: 10px; color: #71717a; text-transform: uppercase; letter-spacing: 2px;">
                 Web Design Studio
               </p>
             </td>
