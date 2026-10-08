@@ -247,6 +247,54 @@ export async function sendTelegramTestMessage() {
     : { ok: false as const, error: "Telegram did not accept the test message." };
 }
 
+export type TelegramProjectBriefNotice = {
+  reference: string;
+  name: string;
+  email: string;
+  phone: string;
+  projectName: string;
+  projectType: string;
+  estimate: string;
+};
+
+export function formatProjectBriefTelegramHtml(notice: TelegramProjectBriefNotice) {
+  return [
+    "<b>🎉 NEW PROJECT BRIEF</b>",
+    "",
+    "📁 <b>Reference</b>",
+    `<code>${sanitizeTelegramField(notice.reference)}</code>`,
+    "",
+    "👤 <b>Name</b>",
+    sanitizeTelegramField(notice.name),
+    "",
+    "📧 <b>Email</b>",
+    sanitizeTelegramField(notice.email),
+    "",
+    "📱 <b>Phone</b>",
+    sanitizeTelegramField(notice.phone || "—"),
+    "",
+    "📌 <b>Project</b>",
+    sanitizeTelegramField(notice.projectName),
+    "",
+    "🧩 <b>Type</b>",
+    sanitizeTelegramField(notice.projectType || "—"),
+    "",
+    "💰 <b>Estimate</b>",
+    sanitizeTelegramField(notice.estimate || "—"),
+    "",
+    "🕐 <b>Time</b>",
+    escapeTelegramHtml(formatEnquiryTime()),
+    "",
+    "━━━━━━━━━━━━━━━━━━",
+    "",
+    "🌐 HelaCode",
+  ].join("\n");
+}
+
+export async function sendProjectBriefTelegram(notice: TelegramProjectBriefNotice) {
+  return sendHtmlToAdmins(formatProjectBriefTelegramHtml(notice));
+}
+
 export async function sendEnquiryTelegram(enquiry: TelegramEnquiryNotice) {
   if (!enquiry.id || sentEnquiryIds.has(enquiry.id)) return false;
   sentEnquiryIds.add(enquiry.id);

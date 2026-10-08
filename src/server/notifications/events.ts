@@ -1,47 +1,66 @@
 import { notifyAdmins, notifyClient } from "@/server/notifications/emit";
 import { isEmailConfigured, sendEmail } from "@/lib/email";
-import { projectSubmittedEmail } from "@/server/notifications/email-templates";
+import { createServiceClient } from "@/lib/supabase/service";
+import { projectSubmittedEmail, projectSubmittedStudioEmail } from "@/server/notifications/email-templates";
 
-/** Fire-and-forget helpers used beside activity logging. */
+/** Notification helpers used beside activity logging. Project submit awaits these. */
 
-export function notifyProjectSubmitted(input: {
+export async function notifyProjectSubmitted(input: {
   projectId: string;
   reference: string;
   projectName: string;
 }) {
-  void notifyAdmins({
-    kind: "project.submitted",
-    title: "New project submitted",
-    body: `${input.reference} · ${input.projectName}`,
-    projectId: input.projectId,
-    href: `/admin/client-projects/${input.projectId}`,
-    meta: { reference: input.reference },
-  });
-  void notifyClient({
-    kind: "project.submitted",
-    title: "We received your project brief",
-    body: `Your reference is ${input.reference}. We’ll review it and follow up here.`,
-    projectId: input.projectId,
-    href: "/portal/project",
-    meta: { reference: input.reference },
-  });
+  await Promise.all([
+    notifyAdmins({
+      kind: "project.submitted",
+      title: "New project submitted",
+      body: `${input.reference} · ${input.projectName}`,
+      projectId: input.projectId,
+      href: `/admin/client-projects/${input.projectId}`,
+      meta: { reference: input.reference },
+      channels: ["in_app"],
+    }),
+    notifyClient({
+      kind: "project.submitted",
+      title: "We received your project brief",
+      body: `Your reference is ${input.reference}. We’ll review it and follow up here.`,
+      projectId: input.projectId,
+      href: "/portal/project",
+      meta: { reference: input.reference },
+    }),
+  ]);
 }
 
-/** Send portal access details to client email after submission */
+async function readStudioEmail() {
+  try {
+    const supabase = createServiceClient();
+    const { data } = await supabase.from("site_settings").select("studio_email").limit(1).maybeSingle();
+    const email = typeof data?.studio_email === "string" ? data.studio_email.trim() : "";
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : "";
+  } catch {
+    return "";
+  }
+}
+
+/** Send portal access details to the client, and a copy of the brief to the studio inbox. */
 export async function sendProjectSubmittedEmail(input: {
   clientName: string;
   clientEmail: string;
   reference: string;
   phone: string;
   accessCode: string;
+  projectName: string;
+  estimate: string;
+  projectId: string;
 }) {
   if (!isEmailConfigured()) {
-    console.log("[email] Skipping project submitted email - not configured");
+    console.log("[email] Skipping project submitted email - RESEND_API_KEY is not set");
     return;
   }
 
-  const portalUrl = `${process.env.NEXT_PUBLIC_SITE_URL || "https://helacode.lk"}/portal`;
-  const { html, text } = projectSubmittedEmail({
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://helacode.lk";
+  const portalUrl = `${siteUrl}/portal`;
+  const clientMail = projectSubmittedEmail({
     clientName: input.clientName,
     reference: input.reference,
     phone: input.phone,
@@ -49,17 +68,39 @@ export async function sendProjectSubmittedEmail(input: {
     portalUrl,
   });
 
-  const result = await sendEmail({
+  const clientResult = await sendEmail({
     to: input.clientEmail,
     subject: `Your HelaCode Project: ${input.reference}`,
-    html,
-    text,
+    html: clientMail.html,
+    text: clientMail.text,
   });
 
-  if (result.ok) {
+  if (clientResult.ok) {
     console.log(`[email] Sent project details to ${input.clientEmail}`);
   } else {
-    console.error(`[email] Failed to send to ${input.clientEmail}:`, result.error);
+    console.error(`[email] Failed to send to ${input.clientEmail}:`, clientResult.error);
+  }
+
+  const studioEmail = await readStudioEmail();
+  if (!studioEmail) return;
+  const adminUrl = `${siteUrl}/admin/client-projects/${input.projectId}`;
+  const studioMail = projectSubmittedStudioEmail({
+    clientName: input.clientName,
+    clientEmail: input.clientEmail,
+    phone: input.phone,
+    reference: input.reference,
+    projectName: input.projectName,
+    estimate: input.estimate,
+    adminUrl,
+  });
+  const studioResult = await sendEmail({
+    to: studioEmail,
+    subject: `New brief ${input.reference} · ${input.projectName}`,
+    html: studioMail.html,
+    text: studioMail.text,
+  });
+  if (!studioResult.ok) {
+    console.error(`[email] Failed to send studio notice to ${studioEmail}:`, studioResult.error);
   }
 }
 

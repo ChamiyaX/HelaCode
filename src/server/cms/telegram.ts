@@ -9,7 +9,9 @@ import {
   maskChatId,
   normalizeTelegramSettings,
   sendEnquiryTelegram,
+  sendProjectBriefTelegram,
   sendTelegramTestMessage,
+  type TelegramProjectBriefNotice,
   type TelegramChannelSettings,
   type TelegramEnquiryNotice,
   type TelegramPublicStatus,
@@ -128,6 +130,30 @@ async function alreadySent(enquiryId: string) {
   if (error && missingSchema(error)) return false;
   if (error) return false;
   return Boolean((data as { telegram_notification_sent?: boolean } | null)?.telegram_notification_sent);
+}
+
+export async function notifyProjectBriefTelegram(notice: TelegramProjectBriefNotice) {
+  try {
+    const settings = await getTelegramChannelSettings();
+    if (!settings.enabled) {
+      console.warn("[telegram] Skipping project brief — notifications are turned off.");
+      return;
+    }
+    if (!isTelegramConfigured()) {
+      console.warn("[telegram] Skipping project brief — bot token or admin chat id is missing.");
+      return;
+    }
+    const delivered = await sendProjectBriefTelegram(notice);
+    if (delivered) await recordTelegramSuccess();
+    else console.error("[telegram] Project brief was not delivered.", { reference: notice.reference });
+  } catch (error) {
+    console.error("[telegram]", {
+      at: new Date().toISOString(),
+      reference: notice.reference,
+      type: "project_brief_failed",
+      message: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
 }
 
 export async function notifyEnquiryTelegram(enquiry: TelegramEnquiryNotice) {

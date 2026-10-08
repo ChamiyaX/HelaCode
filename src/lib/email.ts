@@ -25,6 +25,7 @@ export async function sendEmail(input: SendEmailInput): Promise<{ ok: boolean; e
         "Content-Type": "application/json",
         Authorization: `Bearer ${RESEND_API_KEY}`,
       },
+      signal: AbortSignal.timeout(8000),
       body: JSON.stringify({
         from: FROM_EMAIL,
         to: input.to,

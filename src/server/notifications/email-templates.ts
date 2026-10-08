@@ -248,3 +248,29 @@ Questions? WhatsApp: +94 70 600 2099
 
   return { html, text };
 }
+
+export function projectSubmittedStudioEmail(input: {
+  clientName: string;
+  clientEmail: string;
+  phone: string;
+  reference: string;
+  projectName: string;
+  estimate: string;
+  adminUrl: string;
+}) {
+  const html = `
+    <p>A new project brief was submitted on HelaCode.</p>
+    <p><strong>${escapeHtml(input.reference)}</strong> · ${escapeHtml(input.projectName)}</p>
+    <p>${escapeHtml(input.clientName)} · ${escapeHtml(input.clientEmail)} · ${escapeHtml(input.phone || "—")}</p>
+    <p>Estimate: ${escapeHtml(input.estimate)}</p>
+    <p><a href="${escapeHtml(input.adminUrl)}">Open in admin</a></p>
+  `.trim();
+  const text = [
+    "New HelaCode project brief",
+    `${input.reference} · ${input.projectName}`,
+    `${input.clientName} · ${input.clientEmail} · ${input.phone || "—"}`,
+    `Estimate: ${input.estimate}`,
+    input.adminUrl,
+  ].join("\n");
+  return { html, text };
+}

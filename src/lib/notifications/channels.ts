@@ -51,11 +51,3 @@ registerNotificationChannel({
     throw new Error("WhatsApp channel is not configured.");
   },
 });
-
-registerNotificationChannel({
-  channel: "telegram",
-  enabled: () => false,
-  send: async () => {
-    throw new Error("Telegram channel adapter is not configured for project events.");
-  },
-});

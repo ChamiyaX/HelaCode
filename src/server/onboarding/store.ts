@@ -391,20 +391,34 @@ export async function saveOnboarding(input: {
       useServiceRole: true,
     });
     const { notifyProjectSubmitted, sendProjectSubmittedEmail } = await import("@/server/notifications/events");
-    notifyProjectSubmitted({
-      projectId,
-      reference,
-      projectName: business || name,
-    });
-    
-    // Send email with portal access details
-    void sendProjectSubmittedEmail({
-      clientName: name,
-      clientEmail: email,
-      reference: reference!,
-      phone,
-      accessCode: portalAccessCode!,
-    });
+    const { notifyProjectBriefTelegram } = await import("@/server/cms/telegram");
+    const projectName = business || name;
+    await Promise.all([
+      notifyProjectSubmitted({
+        projectId,
+        reference,
+        projectName,
+      }),
+      sendProjectSubmittedEmail({
+        clientName: name,
+        clientEmail: email,
+        reference: reference!,
+        phone,
+        accessCode: portalAccessCode!,
+        projectName,
+        estimate: estimate.display,
+        projectId,
+      }),
+      notifyProjectBriefTelegram({
+        reference: reference!,
+        name,
+        email,
+        phone,
+        projectName,
+        projectType: projectType || "—",
+        estimate: estimate.display,
+      }),
+    ]);
   }
 
   const fresh = submitted ? {} : await readAnswers(supabase, projectId, catalog);

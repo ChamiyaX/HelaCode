@@ -77,7 +77,12 @@ async function sendHtmlToAdmins(html: string): Promise<boolean> {
           disable_web_page_preview: true,
         }),
       });
-      if (response.ok) success = true;
+      if (response.ok) {
+        success = true;
+      } else {
+        const detail = await response.text().catch(() => "");
+        console.error("[telegram-notifications]", response.status, detail.slice(0, 300));
+      }
     } catch (error) {
       console.error("[telegram-notifications]", error instanceof Error ? error.message : error);
     }
