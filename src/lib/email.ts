@@ -3,7 +3,9 @@ function resendApiKey() {
 }
 
 function fromEmail() {
-  return (process.env.EMAIL_FROM ?? "HelaCode <noreply@helacode.lk>").trim();
+  const configured = (process.env.EMAIL_FROM ?? "").trim();
+  if (!configured || /noreply@/i.test(configured)) return "HelaCode <hello@helacode.lk>";
+  return configured;
 }
 
 export function isEmailConfigured() {

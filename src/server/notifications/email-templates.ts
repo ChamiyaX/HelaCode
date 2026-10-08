@@ -191,8 +191,8 @@ export function projectSubmittedEmail(input: {
               <p style="margin: 0 0 10px 0; font-size: 13px; color: #52525b;">
                 Questions? Contact us on WhatsApp
               </p>
-              <a href="https://wa.me/94706002099" style="display: inline-block; background-color: #25D366; color: #ffffff; text-decoration: none; padding: 10px 20px; border-radius: 6px; font-size: 13px; font-weight: 500;">
-                💬 Chat on WhatsApp
+              <a href="https://helacode.lk/contact" style="display: inline-block; background-color: #25D366; color: #ffffff; text-decoration: none; padding: 10px 20px; border-radius: 6px; font-size: 13px; font-weight: 500;">
+                💬 Contact HelaCode
               </a>
               <p style="margin: 20px 0 0 0; font-size: 11px; color: #3f3f46;">
                 © ${year} HelaCode. All rights reserved.
@@ -241,7 +241,7 @@ WHAT HAPPENS NEXT?
 
 ---
 
-Questions? WhatsApp: +94 70 600 2099
+Questions? https://helacode.lk/contact
 
 © ${year} HelaCode
   `.trim();
