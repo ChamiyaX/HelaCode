@@ -393,21 +393,21 @@ export async function saveOnboarding(input: {
     const { notifyProjectSubmitted, sendProjectSubmittedEmail } = await import("@/server/notifications/events");
     const { notifyProjectBriefTelegram } = await import("@/server/cms/telegram");
     const projectName = business || name;
+    const emailStatus = await sendProjectSubmittedEmail({
+      clientName: name,
+      clientEmail: email,
+      reference: reference!,
+      phone,
+      accessCode: portalAccessCode!,
+      projectName,
+      estimate: estimate.display,
+      projectId,
+    });
     await Promise.all([
       notifyProjectSubmitted({
         projectId,
         reference,
         projectName,
-      }),
-      sendProjectSubmittedEmail({
-        clientName: name,
-        clientEmail: email,
-        reference: reference!,
-        phone,
-        accessCode: portalAccessCode!,
-        projectName,
-        estimate: estimate.display,
-        projectId,
       }),
       notifyProjectBriefTelegram({
         reference: reference!,
@@ -417,6 +417,7 @@ export async function saveOnboarding(input: {
         projectName,
         projectType: projectType || "—",
         estimate: estimate.display,
+        emailStatus,
       }),
     ]);
   }

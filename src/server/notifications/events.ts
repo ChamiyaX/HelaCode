@@ -54,8 +54,14 @@ export async function sendProjectSubmittedEmail(input: {
   projectId: string;
 }) {
   if (!isEmailConfigured()) {
-    console.log("[email] Skipping project submitted email - RESEND_API_KEY is not set");
-    return;
+    console.error("[email] Skipping project submitted email - RESEND_API_KEY is not set");
+    return "not sent: RESEND_API_KEY is not set on the server";
+  }
+
+  const clientEmail = input.clientEmail.trim();
+  if (!clientEmail) {
+    console.error("[email] Skipping project submitted email - client email is empty");
+    return "not sent: the brief has no email address";
   }
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://helacode.lk";
@@ -69,39 +75,46 @@ export async function sendProjectSubmittedEmail(input: {
   });
 
   const clientResult = await sendEmail({
-    to: input.clientEmail,
+    to: clientEmail,
     subject: `Your HelaCode Project: ${input.reference}`,
     html: clientMail.html,
     text: clientMail.text,
   });
 
-  if (clientResult.ok) {
-    console.log(`[email] Sent project details to ${input.clientEmail}`);
-  } else {
-    console.error(`[email] Failed to send to ${input.clientEmail}:`, clientResult.error);
+  const notes = [
+    clientResult.ok ? `sent to ${clientEmail}` : `not sent to ${clientEmail}: ${clientResult.error ?? "failed"}`,
+  ];
+  if (!clientResult.ok) {
+    console.error(`[email] Failed to send to ${clientEmail}:`, clientResult.error);
   }
 
   const studioEmail = await readStudioEmail();
-  if (!studioEmail) return;
-  const adminUrl = `${siteUrl}/admin/client-projects/${input.projectId}`;
-  const studioMail = projectSubmittedStudioEmail({
-    clientName: input.clientName,
-    clientEmail: input.clientEmail,
-    phone: input.phone,
-    reference: input.reference,
-    projectName: input.projectName,
-    estimate: input.estimate,
-    adminUrl,
-  });
-  const studioResult = await sendEmail({
-    to: studioEmail,
-    subject: `New brief ${input.reference} · ${input.projectName}`,
-    html: studioMail.html,
-    text: studioMail.text,
-  });
-  if (!studioResult.ok) {
-    console.error(`[email] Failed to send studio notice to ${studioEmail}:`, studioResult.error);
+  if (studioEmail && studioEmail.toLowerCase() !== clientEmail.toLowerCase()) {
+    const adminUrl = `${siteUrl}/admin/client-projects/${input.projectId}`;
+    const studioMail = projectSubmittedStudioEmail({
+      clientName: input.clientName,
+      clientEmail,
+      phone: input.phone,
+      reference: input.reference,
+      projectName: input.projectName,
+      estimate: input.estimate,
+      adminUrl,
+    });
+    const studioResult = await sendEmail({
+      to: studioEmail,
+      subject: `New brief ${input.reference} · ${input.projectName}`,
+      html: studioMail.html,
+      text: studioMail.text,
+    });
+    notes.push(
+      studioResult.ok ? `studio copy sent to ${studioEmail}` : `studio copy failed: ${studioResult.error ?? "failed"}`,
+    );
+    if (!studioResult.ok) {
+      console.error(`[email] Failed to send studio notice to ${studioEmail}:`, studioResult.error);
+    }
   }
+
+  return notes.join("; ");
 }
 
 export function notifyContactEnquiry(input: { enquiryId: string; name: string; email: string }) {

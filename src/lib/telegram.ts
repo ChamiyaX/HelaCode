@@ -255,6 +255,7 @@ export type TelegramProjectBriefNotice = {
   projectName: string;
   projectType: string;
   estimate: string;
+  emailStatus?: string;
 };
 
 export function formatProjectBriefTelegramHtml(notice: TelegramProjectBriefNotice) {
@@ -281,6 +282,9 @@ export function formatProjectBriefTelegramHtml(notice: TelegramProjectBriefNotic
     "",
     "💰 <b>Estimate</b>",
     sanitizeTelegramField(notice.estimate || "—"),
+    "",
+    "✉️ <b>Email</b>",
+    sanitizeTelegramField(notice.emailStatus || "—"),
     "",
     "🕐 <b>Time</b>",
     escapeTelegramHtml(formatEnquiryTime()),

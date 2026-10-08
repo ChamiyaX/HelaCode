@@ -1,8 +1,13 @@
-const RESEND_API_KEY = process.env.RESEND_API_KEY ?? "";
-const FROM_EMAIL = process.env.EMAIL_FROM ?? "HelaCode <noreply@helacode.lk>";
+function resendApiKey() {
+  return (process.env.RESEND_API_KEY ?? "").trim();
+}
+
+function fromEmail() {
+  return (process.env.EMAIL_FROM ?? "HelaCode <noreply@helacode.lk>").trim();
+}
 
 export function isEmailConfigured() {
-  return Boolean(RESEND_API_KEY.trim());
+  return Boolean(resendApiKey());
 }
 
 type SendEmailInput = {
@@ -13,9 +18,10 @@ type SendEmailInput = {
 };
 
 export async function sendEmail(input: SendEmailInput): Promise<{ ok: boolean; error?: string }> {
-  if (!isEmailConfigured()) {
-    console.warn("[email] RESEND_API_KEY not configured, skipping email");
-    return { ok: false, error: "Email not configured" };
+  const apiKey = resendApiKey();
+  if (!apiKey) {
+    console.error("[email] RESEND_API_KEY is not set");
+    return { ok: false, error: "RESEND_API_KEY is not set" };
   }
 
   try {
@@ -23,12 +29,12 @@ export async function sendEmail(input: SendEmailInput): Promise<{ ok: boolean; e
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${RESEND_API_KEY}`,
+        Authorization: `Bearer ${apiKey}`,
       },
       signal: AbortSignal.timeout(8000),
       body: JSON.stringify({
-        from: FROM_EMAIL,
-        to: input.to,
+        from: fromEmail(),
+        to: input.to.trim(),
         subject: input.subject,
         html: input.html,
         text: input.text,
@@ -36,9 +42,10 @@ export async function sendEmail(input: SendEmailInput): Promise<{ ok: boolean; e
     });
 
     if (!response.ok) {
-      const data = await response.json().catch(() => ({}));
-      console.error("[email] Send failed:", data);
-      return { ok: false, error: "Failed to send email" };
+      const data = (await response.json().catch(() => ({}))) as { message?: string; error?: string };
+      const detail = data.message || data.error || `Resend returned ${response.status}`;
+      console.error("[email] Send failed:", detail);
+      return { ok: false, error: detail };
     }
 
     return { ok: true };

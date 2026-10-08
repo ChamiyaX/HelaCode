@@ -89,7 +89,7 @@ function mapQuestion(row: QuestionRow, keyById: Map<string, { key: string; label
 const selectFull = `
   id, key, label, help, placeholder, category, field_type, required, sort_order, step, active, published, created_at, updated_at,
   question_options ( id, label, value, sort_order ),
-  question_conditions ( id, depends_on_question_id, operator, expected_value )
+  question_conditions!question_id ( id, depends_on_question_id, operator, expected_value )
 `;
 
 async function loadRows(activeOnly: boolean, useServiceRole: boolean) {
