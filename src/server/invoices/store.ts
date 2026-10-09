@@ -304,7 +304,7 @@ export async function createProjectInvoice(projectId: string) {
 export async function createCustomInvoice(input: InvoiceDraftInput) {
   const items = assertDraft({ ...input, invoiceType: "custom" });
   const supabase = await adminClient();
-  let projectId: string | null = input.projectId || null;
+  const projectId: string | null = input.projectId || null;
   let clientId: string | null = input.clientId || null;
   let projectReference = input.projectReference.trim();
   if (projectId) {
