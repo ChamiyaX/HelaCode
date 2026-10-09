@@ -1,6 +1,7 @@
 import { classifyProjectPayment, planProjectInvoice } from "@/lib/invoices/project-billing";
 import { computeInvoiceTotals, resolveInvoiceStatus } from "@/lib/invoices/totals";
 import { sumPaidAmount } from "@/lib/payments/summary";
+import { formatLkr } from "@/lib/pricing/format";
 import { computeQuotationTotals } from "@/lib/quotations/types";
 import {
   displayProjectReference,
@@ -275,6 +276,9 @@ type AcceptedQuotation = {
   advanceAmount: number;
   advancePercent: number;
   paymentTerms: string;
+  items: { label: string; quantity: number; unitAmount: number }[];
+  discountAmount: number;
+  discountLabel: string;
 };
 
 /** The accepted quotation is the source of truth for what a project invoice should bill. */
@@ -285,7 +289,7 @@ async function loadAcceptedQuotation(
   const { data, error } = await supabase
     .from("quotations")
     .select(
-      "id, number, version, discount_amount, advance_percent, payment_terms, quotation_items ( label, quantity, unit_amount, sort_order )",
+      "id, number, version, discount_amount, discount_label, advance_percent, payment_terms, quotation_items ( label, quantity, unit_amount, sort_order )",
     )
     .eq("project_id", projectId)
     .eq("status", "accepted")
@@ -305,6 +309,9 @@ async function loadAcceptedQuotation(
     advanceAmount: totals.advanceAmount,
     advancePercent,
     paymentTerms: String(data.payment_terms ?? "").trim(),
+    items,
+    discountAmount: totals.discount,
+    discountLabel: String(data.discount_label ?? "").trim(),
   };
 }
 
@@ -342,23 +349,38 @@ export async function createProjectInvoice(projectId: string) {
 
   const quote = await loadAcceptedQuotation(supabase, project.id);
   const baseLabel = project.projectName || "Project services";
-  let label = baseLabel;
-  let amount = 0;
+  let lines: { label: string; quantity: number; unitAmount: number }[] = [
+    { label: baseLabel, quantity: 1, unitAmount: 0 },
+  ];
+  let discountAmount = 0;
   let notes = "";
   let paymentTerms = "Payment is due by the date on this invoice.";
   if (quote) {
+    const invoicedBefore = await invoicedForProject(supabase, project.id);
     const plan = planProjectInvoice({
       quoteTotal: quote.total,
       advanceAmount: quote.advanceAmount,
-      invoicedBefore: await invoicedForProject(supabase, project.id),
+      invoicedBefore,
     });
-    amount = plan.amount;
-    label =
-      plan.kind === "advance"
-        ? `${baseLabel} - Advance payment (${quote.advancePercent}%)`
-        : `${baseLabel} - Balance payment`;
-    notes = `Billed against accepted quotation ${quote.number}.`;
-    if (quote.paymentTerms) paymentTerms = quote.paymentTerms;
+    if (plan.amount <= 0) {
+      throw new Error("This project is already invoiced in full. Record payments on its existing invoice, or create a custom invoice for extra work.");
+    }
+    if (invoicedBefore <= 0.005) {
+      // First invoice: show the whole quotation (pages, domain, SEO, hosting...) so the client sees the full cost.
+      lines = quote.items.length ? quote.items : lines;
+      discountAmount = quote.discountAmount;
+      notes = `Billed against accepted quotation ${quote.number}. Full project cost shown; payments are recorded against this invoice.`;
+      const balance = Math.max(0, Math.round((quote.total - quote.advanceAmount) * 100) / 100);
+      const schedule =
+        quote.advanceAmount > 0 && balance > 0
+          ? `Payment schedule: advance (${quote.advancePercent}%) ${formatLkr(quote.advanceAmount)} to start work, balance ${formatLkr(balance)} before handover.`
+          : "";
+      paymentTerms = [schedule, quote.paymentTerms].filter(Boolean).join(" ") || paymentTerms;
+    } else {
+      lines = [{ label: `${baseLabel} - Balance payment`, quantity: 1, unitAmount: plan.amount }];
+      notes = `Billed against accepted quotation ${quote.number}.`;
+      if (quote.paymentTerms) paymentTerms = quote.paymentTerms;
+    }
   }
 
   const { data, error } = await supabase
@@ -378,17 +400,20 @@ export async function createProjectInvoice(projectId: string) {
       invoice_date: todayColombo(),
       notes,
       payment_terms: paymentTerms,
+      discount_amount: discountAmount,
     })
     .select("id")
     .single();
   if (error || !data) throw new Error(error?.message || "Could not create the invoice.");
-  await supabase.from("invoice_items").insert({
-    invoice_id: data.id,
-    label,
-    quantity: 1,
-    unit_amount: amount,
-    sort_order: 0,
-  });
+  await supabase.from("invoice_items").insert(
+    lines.map((line, index) => ({
+      invoice_id: data.id,
+      label: line.label.slice(0, 180) || "Project services",
+      quantity: line.quantity > 0 ? line.quantity : 1,
+      unit_amount: Math.max(0, line.unitAmount),
+      sort_order: index,
+    })),
+  );
   const created = await loadInvoice(supabase, data.id as string);
   if (!created) throw new Error("Could not load the invoice.");
   return created;
