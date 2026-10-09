@@ -1,4 +1,7 @@
+import { classifyProjectPayment, planProjectInvoice } from "@/lib/invoices/project-billing";
 import { computeInvoiceTotals, resolveInvoiceStatus } from "@/lib/invoices/totals";
+import { sumPaidAmount } from "@/lib/payments/summary";
+import { computeQuotationTotals } from "@/lib/quotations/types";
 import {
   displayProjectReference,
   isInvoicePaymentMethod,
@@ -18,6 +21,7 @@ import {
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { logProjectActivity } from "@/server/projects/activity";
+import { syncProjectAfterPayment } from "@/server/projects/workflow";
 
 const selectInvoice = `
   id, number, invoice_type, project_id, client_id, status,
@@ -264,11 +268,99 @@ export async function getAdminInvoice(id: string) {
   return loadInvoice(supabase, id);
 }
 
+type AcceptedQuotation = {
+  id: string;
+  number: string;
+  total: number;
+  advanceAmount: number;
+  advancePercent: number;
+  paymentTerms: string;
+};
+
+/** The accepted quotation is the source of truth for what a project invoice should bill. */
+async function loadAcceptedQuotation(
+  supabase: Awaited<ReturnType<typeof adminClient>>,
+  projectId: string,
+): Promise<AcceptedQuotation | null> {
+  const { data, error } = await supabase
+    .from("quotations")
+    .select(
+      "id, number, version, discount_amount, advance_percent, payment_terms, quotation_items ( label, quantity, unit_amount, sort_order )",
+    )
+    .eq("project_id", projectId)
+    .eq("status", "accepted")
+    .order("version", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error || !data) return null;
+  const items = [...((data.quotation_items as ItemRow[] | null) ?? [])]
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((item) => ({ label: item.label, quantity: num(item.quantity), unitAmount: num(item.unit_amount) }));
+  const advancePercent = num(data.advance_percent as number | string) || 50;
+  const totals = computeQuotationTotals(items, num(data.discount_amount as number | string), advancePercent);
+  return {
+    id: data.id as string,
+    number: data.number as string,
+    total: totals.total,
+    advanceAmount: totals.advanceAmount,
+    advancePercent,
+    paymentTerms: String(data.payment_terms ?? "").trim(),
+  };
+}
+
+async function invoicedForProject(supabase: Awaited<ReturnType<typeof adminClient>>, projectId: string) {
+  const { data, error } = await supabase
+    .from("invoices")
+    .select("discount_amount, tax_enabled, tax_rate, invoice_items ( quantity, unit_amount )")
+    .eq("project_id", projectId)
+    .neq("status", "cancelled");
+  if (error) throw new Error(error.message);
+  return (data ?? []).reduce((sum, row) => {
+    const items = ((row.invoice_items as ItemRow[] | null) ?? []).map((item) => ({
+      label: "",
+      quantity: num(item.quantity),
+      unitAmount: num(item.unit_amount),
+    }));
+    return (
+      sum +
+      computeInvoiceTotals({
+        items,
+        discountAmount: num(row.discount_amount as number | string),
+        taxEnabled: Boolean(row.tax_enabled),
+        taxRate: num(row.tax_rate as number | string),
+        amountPaid: 0,
+      }).total
+    );
+  }, 0);
+}
+
 export async function createProjectInvoice(projectId: string) {
   const options = await listInvoiceOptions();
   const project = options.projects.find((item) => item.id === projectId);
   if (!project) throw new Error("Choose an existing project.");
   const supabase = await adminClient();
+
+  const quote = await loadAcceptedQuotation(supabase, project.id);
+  const baseLabel = project.projectName || "Project services";
+  let label = baseLabel;
+  let amount = 0;
+  let notes = "";
+  let paymentTerms = "Payment is due by the date on this invoice.";
+  if (quote) {
+    const plan = planProjectInvoice({
+      quoteTotal: quote.total,
+      advanceAmount: quote.advanceAmount,
+      invoicedBefore: await invoicedForProject(supabase, project.id),
+    });
+    amount = plan.amount;
+    label =
+      plan.kind === "advance"
+        ? `${baseLabel} - Advance payment (${quote.advancePercent}%)`
+        : `${baseLabel} - Balance payment`;
+    notes = `Billed against accepted quotation ${quote.number}.`;
+    if (quote.paymentTerms) paymentTerms = quote.paymentTerms;
+  }
+
   const { data, error } = await supabase
     .from("invoices")
     .insert({
@@ -284,16 +376,17 @@ export async function createProjectInvoice(projectId: string) {
       project_reference: project.reference,
       project_details: project.projectDetails,
       invoice_date: todayColombo(),
-      payment_terms: "Payment is due by the date on this invoice.",
+      notes,
+      payment_terms: paymentTerms,
     })
     .select("id")
     .single();
   if (error || !data) throw new Error(error?.message || "Could not create the invoice.");
   await supabase.from("invoice_items").insert({
     invoice_id: data.id,
-    label: project.projectName || "Project services",
+    label,
     quantity: 1,
-    unit_amount: 0,
+    unit_amount: amount,
     sort_order: 0,
   });
   const created = await loadInvoice(supabase, data.id as string);
@@ -434,6 +527,103 @@ export async function cancelInvoice(id: string) {
   return updated;
 }
 
+const projectPaymentMethod: Record<InvoicePaymentMethod, string> = {
+  bank_transfer: "bank_transfer",
+  cash: "cash",
+  card: "card",
+  online: "other",
+  other: "other",
+};
+
+/**
+ * Invoice payments and project payments are tracked separately. Mirror every confirmed invoice
+ * payment into the project payment log so the client portal summary stays correct and the delivery
+ * workflow advances (advance paid, then requirements review). Admin-recorded only, never automatic.
+ */
+async function mirrorPaymentToProject(
+  supabase: Awaited<ReturnType<typeof adminClient>>,
+  invoice: InvoiceRecord,
+  amount: number,
+  input: InvoicePaymentInput,
+) {
+  const projectId = invoice.projectId;
+  if (!projectId) return;
+
+  const [quote, { data: existingPayments, error: paymentsError }] = await Promise.all([
+    loadAcceptedQuotation(supabase, projectId),
+    supabase.from("payments").select("amount, status").eq("project_id", projectId),
+  ]);
+  if (paymentsError) throw new Error(paymentsError.message);
+
+  const paidBefore = sumPaidAmount(
+    (existingPayments ?? []).map((row) => ({ amount: row.amount as number | string, status: String(row.status) })),
+  );
+  const result = classifyProjectPayment({
+    paidBefore,
+    amount,
+    advanceAmount: quote ? quote.advanceAmount : null,
+    quotationTotal: quote ? quote.total : null,
+  });
+
+  const reference = input.paymentReference.trim();
+  const note = `Invoice ${invoice.number}${reference ? ` - ref ${reference}` : ""}`.slice(0, 500);
+  const { data: inserted, error } = await supabase
+    .from("payments")
+    .insert({
+      reference: "",
+      project_id: projectId,
+      quotation_id: quote?.id ?? null,
+      amount,
+      currency: "LKR",
+      payment_type: result.paymentType,
+      payment_method: projectPaymentMethod[input.paymentMethod] ?? "other",
+      payment_date: input.paymentDate,
+      status: result.status,
+      paid_at: `${input.paymentDate}T12:00:00+05:30`,
+      note,
+    })
+    .select("id, reference")
+    .single();
+  if (error || !inserted) throw new Error(error?.message ?? "Could not record the project payment.");
+
+  await logProjectActivity({
+    projectId,
+    actor: "admin",
+    action: "payment.recorded",
+    summary: `Recorded ${result.paymentType} payment ${inserted.reference} from invoice ${invoice.number}`,
+    meta: { paymentId: inserted.id, invoiceId: invoice.id, amount, status: result.status },
+  });
+
+  if (result.completesAdvance || result.completesFinal) {
+    const next = await syncProjectAfterPayment({
+      projectId,
+      paymentType: result.paymentType,
+      paymentStatus: result.status,
+    });
+    if (next) {
+      await logProjectActivity({
+        projectId,
+        actor: "system",
+        action: "workflow.advanced",
+        summary: `Project advanced to ${next} after ${result.paymentType} payment ${inserted.reference}`,
+        meta: { paymentId: inserted.id, status: next },
+      });
+    }
+  }
+
+  const [{ notifyPaymentRecorded }, { formatLkr }] = await Promise.all([
+    import("@/server/notifications/events"),
+    import("@/lib/pricing/format"),
+  ]);
+  notifyPaymentRecorded({
+    projectId,
+    paymentId: inserted.id as string,
+    reference: inserted.reference as string,
+    amountLabel: formatLkr(amount),
+    statusLabel: result.status === "paid" ? "PAID" : "PARTIAL",
+  });
+}
+
 export async function recordInvoicePayment(id: string, input: InvoicePaymentInput) {
   const existing = await getAdminInvoice(id);
   if (!existing) throw new Error("Invoice not found.");
@@ -468,6 +658,19 @@ export async function recordInvoicePayment(id: string, input: InvoicePaymentInpu
     amount,
     status,
   });
+  if (existing.projectId) {
+    try {
+      await mirrorPaymentToProject(supabase, existing, amount, input);
+    } catch (mirrorError) {
+      await writeEvent(
+        supabase,
+        id,
+        "project_sync_failed",
+        "The payment was saved but could not be added to the project payments.",
+        { error: mirrorError instanceof Error ? mirrorError.message : String(mirrorError) },
+      );
+    }
+  }
   const updated = await loadInvoice(supabase, id);
   if (!updated) throw new Error("Could not load the invoice.");
   return updated;

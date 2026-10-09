@@ -583,6 +583,14 @@ export async function acceptPortalQuotation(quotationId: string, projectId: stri
   await applyProjectWorkflow({
     projectId,
     status: "advance_payment_pending",
+    onlyIfStatusIn: [
+      "new_enquiry",
+      "onboarding",
+      "quotation_sent",
+      "quotation_accepted",
+      "advance_payment_pending",
+      "requirements_review",
+    ],
     useServiceRole: true,
   });
 
