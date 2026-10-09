@@ -11,7 +11,6 @@ import {
 } from "@/server/pdf/helacode-pdf";
 
 const STUDIO_PHONE = "+94 70 600 20 99";
-const TAGLINE = "IDEAS / CODE / DIGITAL";
 
 const C = {
   maroon: "#7A1F3D",
@@ -211,27 +210,24 @@ class DocumentRenderer {
   private header() {
     const { m } = this;
     const top = 30;
-    const markH = 46;
-    let textX = MX;
+    const logoH = 86;
+    let drawn = false;
     if (this.mark) {
       try {
-        const markW = Math.round(markH * (220 / 150));
-        this.doc.save();
-        this.doc.roundedRect(MX, top, markW, markH, 8).clip();
-        this.doc.image(this.mark, MX, top, { height: markH });
-        this.doc.restore();
-        textX = MX + markW + 12;
+        const ratio = this.mark.readUInt32BE(16) / this.mark.readUInt32BE(20);
+        this.doc.image(this.mark, MX, top - 4, { height: logoH, width: logoH * ratio });
+        drawn = true;
       } catch {
-        textX = MX;
+        drawn = false;
       }
     }
-    this.font(true, 25, C.charcoal);
-    this.put("Hela", textX, top + 3);
-    const helaW = this.doc.widthOfString("Hela");
-    this.font(true, 25, C.maroon);
-    this.put("Code", textX + helaW, top + 3);
-    this.font(true, 6.5, C.muted);
-    this.put(TAGLINE, textX + 1, top + 36, { spacing: 2.6 });
+    if (!drawn) {
+      this.font(true, 25, C.charcoal);
+      this.put("Hela", MX, top + 3);
+      const helaW = this.doc.widthOfString("Hela");
+      this.font(true, 25, C.maroon);
+      this.put("Code", MX + helaW, top + 3);
+    }
 
     const blockW = 176;
     const bx = MX + CW - blockW;
@@ -263,7 +259,7 @@ class DocumentRenderer {
     this.doc.moveTo(bx, top - 2).lineTo(bx, blockBottom - 2).strokeColor(C.maroon).lineWidth(1.2).stroke();
     this.doc.restore();
 
-    const ruleY = Math.max(top + markH, blockBottom) + 12;
+    const ruleY = Math.max(top - 4 + logoH, blockBottom) + 12;
     this.rule(ruleY, C.maroon, 1);
     this.y = ruleY + 20;
   }

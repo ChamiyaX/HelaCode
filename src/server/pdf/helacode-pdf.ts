@@ -66,6 +66,7 @@ function readBrandFile(file: string): Buffer | null {
 export function loadMark(): Buffer | null {
   const dir = path.join(process.cwd(), "public", "brand");
   return (
+    readBrandFile(path.join(dir, "helacode-pdf-logo.png")) ??
     readBrandFile(path.join(dir, "helacode-pdf-mark.png")) ??
     readBrandFile(path.join(dir, "helacode-official.png")) ??
     readBrandFile(path.join(dir, "helacode-og.png"))
