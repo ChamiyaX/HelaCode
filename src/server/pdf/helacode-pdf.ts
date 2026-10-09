@@ -503,29 +503,6 @@ export class HelaPdf {
     }
   }
 
-  signatures() {
-    const blockH = 52;
-    this.ensure(blockH);
-    this.doc.y += 16;
-    const y = this.doc.y + 22;
-    this.doc
-      .moveTo(this.left, y)
-      .lineTo(this.left + 180, y)
-      .strokeColor(pdfColors.line)
-      .lineWidth(0.8)
-      .stroke();
-    this.doc
-      .moveTo(this.right - 180, y)
-      .lineTo(this.right, y)
-      .strokeColor(pdfColors.line)
-      .lineWidth(0.8)
-      .stroke();
-    this.doc.font("Helvetica").fontSize(8).fillColor(pdfColors.muted);
-    this.place("Client acceptance", this.left, y + 6, { width: 180 });
-    this.place(siteConfig.name, this.right - 180, y + 6, { width: 180, align: "right" });
-    this.doc.y = y + 22;
-  }
-
   /**
    * Page numbers sit inside the bottom margin. A fixed text height keeps
    * PDFKit from treating that draw as overflow and adding an empty page.

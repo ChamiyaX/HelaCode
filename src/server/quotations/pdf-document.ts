@@ -173,7 +173,6 @@ export async function buildQuotationPdf(quote: QuotationPdfInput): Promise<Buffe
     pdf.paragraph(
       "By accepting this quotation in the HelaCode Client Portal, or confirming in writing, the client agrees to the scope, pricing, timeline, revision policy, and terms stated above. Work begins after the advance payment clears, unless otherwise agreed.",
     );
-    pdf.signatures();
   }
 
   return pdf.finish();
