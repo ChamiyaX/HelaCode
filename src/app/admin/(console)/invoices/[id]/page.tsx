@@ -121,6 +121,14 @@ export default function AdminInvoiceDetailPage() {
         </p>
       </div>
 
+      {editable && invoice.total <= 0 ? (
+        <p className="mb-4 max-w-3xl rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-[13px] text-amber-100">
+          This draft totals Rs. 0
+          {invoice.invoiceType === "project" ? ", usually because the project has no accepted quotation" : ""}. Set the
+          item amount below and save before issuing — invoices with no amount cannot be issued.
+        </p>
+      ) : null}
+
       {editable ? (
         <div className="max-w-3xl space-y-5 rounded-xl border border-white/8 bg-graphite p-5 sm:p-6">
           <InvoiceForm

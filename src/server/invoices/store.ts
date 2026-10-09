@@ -479,6 +479,9 @@ export async function issueInvoice(id: string) {
   if (!existing) throw new Error("Invoice not found.");
   if (existing.status !== "draft") throw new Error("This invoice has already been issued.");
   if (!existing.items.length) throw new Error("Add at least one invoice item before issuing.");
+  if (existing.total <= 0) {
+    throw new Error("The invoice total is Rs. 0. Enter the amount to bill before issuing.");
+  }
   const supabase = await adminClient();
   const next = resolveInvoiceStatus({
     stored: "issued",

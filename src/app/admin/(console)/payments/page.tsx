@@ -13,6 +13,10 @@ import {
   type PaymentRecord,
 } from "@/lib/payments/types";
 
+function invoiceFromNote(note: string) {
+  return /Invoice (HC-INV-\d{4}-\d{3,})/.exec(note)?.[1] ?? "";
+}
+
 export default function AdminPaymentsPage() {
   const { data, error, loading, reload } = useAdminQuery<PaymentRecord[]>("/api/admin/payments");
 
@@ -46,7 +50,7 @@ export default function AdminPaymentsPage() {
           columns={[
             {
               id: "reference",
-              header: "Reference",
+              header: "Payment ref",
               cell: (payment) => (
                 <Link
                   href={`/admin/payments/${payment.id}`}
@@ -54,6 +58,14 @@ export default function AdminPaymentsPage() {
                 >
                   {payment.reference}
                 </Link>
+              ),
+            },
+            {
+              id: "invoice",
+              header: "Invoice",
+              mobileLabel: "Invoice",
+              cell: (payment) => (
+                <span className="font-mono text-[12px] text-white/65">{invoiceFromNote(payment.note) || "—"}</span>
               ),
             },
             {
