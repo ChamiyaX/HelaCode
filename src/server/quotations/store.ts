@@ -411,6 +411,21 @@ export async function updateQuotation(
   return full;
 }
 
+export async function deleteQuotation(id: string) {
+  const existing = await getAdminQuotation(id);
+  if (!existing) throw new Error("Quotation not found.");
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from("quotations").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+  await logProjectActivity({
+    projectId: existing.projectId,
+    actor: "admin",
+    action: "quotation.deleted",
+    summary: `Deleted quotation ${existing.number}`,
+    meta: { quotationId: id, status: existing.status },
+  });
+}
+
 export async function sendQuotation(id: string) {
   const existing = await getAdminQuotation(id);
   if (!existing) throw new Error("Quotation not found.");

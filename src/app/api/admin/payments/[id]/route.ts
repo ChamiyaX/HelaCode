@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { PaymentInput } from "@/lib/payments/types";
 import { requireAdmin } from "@/server/cms/auth";
-import { getAdminPayment, updatePayment } from "@/server/payments/store";
+import { deletePayment, getAdminPayment, updatePayment } from "@/server/payments/store";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -39,6 +39,18 @@ export async function PATCH(request: Request, ctx: Ctx) {
       quotationId: body.quotationId,
     });
     return NextResponse.json(updated);
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Failed." }, { status: 400 });
+  }
+}
+
+export async function DELETE(_request: Request, ctx: Ctx) {
+  const gate = await requireAdmin();
+  if (!gate.ok) return gate.response;
+  const { id } = await ctx.params;
+  try {
+    await deletePayment(id);
+    return NextResponse.json({ ok: true });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Failed." }, { status: 400 });
   }

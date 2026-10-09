@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { formatDate } from "@/admin/lib/format";
 import { useAdminQuery } from "@/admin/lib/useAdminQuery";
+import { invoiceDeleteWarning } from "@/lib/admin/delete-warnings";
+import { DeleteAction } from "@/admin/ui/DeleteAction";
 import { AdminResponsiveList } from "@/admin/ui/AdminResponsiveList";
 import { AdminButton, EmptyState, ErrorState, LoadingState, PageHeader } from "@/admin/ui/chrome";
 import { TextInput } from "@/admin/ui/fields";
@@ -96,12 +98,20 @@ export default function AdminInvoicesPage() {
             <span className="text-[11px] text-gold">{invoiceStatusLabels[invoice.status]}</span>
           )}
           actions={(invoice) => (
-            <a
-              href={`/api/admin/invoices/${invoice.id}/pdf`}
-              className="inline-flex min-h-11 items-center px-2 text-[13px] font-medium text-[#93c5fd] hover:text-white"
-            >
-              PDF
-            </a>
+            <>
+              <a
+                href={`/api/admin/invoices/${invoice.id}/pdf`}
+                className="inline-flex min-h-11 items-center px-2 text-[13px] font-medium text-[#93c5fd] hover:text-white"
+              >
+                PDF
+              </a>
+              <DeleteAction
+                endpoint={`/api/admin/invoices/${invoice.id}`}
+                title={`Delete ${invoice.number}?`}
+                body={invoiceDeleteWarning(invoice)}
+                onDeleted={() => reload()}
+              />
+            </>
           )}
           emptyActionsLabel=""
           columns={[

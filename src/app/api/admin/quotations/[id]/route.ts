@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { QuotationContent, QuotationItemInput, QuotationStatus } from "@/lib/quotations/types";
 import { requireAdmin } from "@/server/cms/auth";
-import { acceptQuotation, getAdminQuotation, sendQuotation, updateQuotation } from "@/server/quotations/store";
+import { acceptQuotation, deleteQuotation, getAdminQuotation, sendQuotation, updateQuotation } from "@/server/quotations/store";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -42,6 +42,18 @@ export async function PUT(request: Request, ctx: Ctx) {
     return NextResponse.json(
       await updateQuotation(id, { content: body.content, items: body.items, status: body.status }),
     );
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Failed." }, { status: 400 });
+  }
+}
+
+export async function DELETE(_request: Request, ctx: Ctx) {
+  const gate = await requireAdmin();
+  if (!gate.ok) return gate.response;
+  const { id } = await ctx.params;
+  try {
+    await deleteQuotation(id);
+    return NextResponse.json({ ok: true });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Failed." }, { status: 400 });
   }

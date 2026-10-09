@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { formatDate } from "@/admin/lib/format";
 import { useAdminQuery } from "@/admin/lib/useAdminQuery";
+import { DeleteAction } from "@/admin/ui/DeleteAction";
 import { AdminResponsiveList } from "@/admin/ui/AdminResponsiveList";
 import { AdminButton, EmptyState, ErrorState, LoadingState, PageHeader } from "@/admin/ui/chrome";
 import { formatLkr } from "@/lib/pricing/format";
@@ -37,12 +38,24 @@ export default function AdminQuotationsPage() {
             <span className="text-[11px] font-medium text-gold">{quotationStatusLabels[quote.status]}</span>
           )}
           actions={(quote) => (
-            <a
-              href={`/api/admin/quotations/${quote.id}/pdf`}
-              className="inline-flex min-h-11 items-center px-2 text-[13px] font-medium text-[#93c5fd] hover:text-white"
-            >
-              PDF
-            </a>
+            <>
+              <a
+                href={`/api/admin/quotations/${quote.id}/pdf`}
+                className="inline-flex min-h-11 items-center px-2 text-[13px] font-medium text-[#93c5fd] hover:text-white"
+              >
+                PDF
+              </a>
+              <DeleteAction
+                endpoint={`/api/admin/quotations/${quote.id}`}
+                title={`Delete ${quote.number}?`}
+                body={
+                  quote.status === "accepted"
+                    ? "This quotation is accepted. Deleting it permanently removes it and its pricing, and new invoices can no longer be prefilled from it. The project status does not change."
+                    : "This permanently deletes the quotation and its pricing. This cannot be undone."
+                }
+                onDeleted={() => reload()}
+              />
+            </>
           )}
           emptyActionsLabel=""
           columns={[

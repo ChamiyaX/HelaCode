@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { adminJson } from "@/admin/lib/client";
 import { useAdminQuery } from "@/admin/lib/useAdminQuery";
+import { DeleteAction } from "@/admin/ui/DeleteAction";
 import { ConfirmDialog } from "@/admin/ui/ConfirmDialog";
 import { AdminButton, ErrorState, LoadingState, PageHeader } from "@/admin/ui/chrome";
 import { QuotationForm, quotationToForm } from "@/admin/ui/QuotationForm";
@@ -62,6 +63,18 @@ export default function EditQuotationPage() {
             >
               Download PDF
             </a>
+            <DeleteAction
+              endpoint={`/api/admin/quotations/${params.id}`}
+              title={`Delete ${data.number}?`}
+              body={
+                data.status === "accepted"
+                  ? "This quotation is accepted. Deleting it permanently removes it and its pricing, and new invoices can no longer be prefilled from it. The project status does not change."
+                  : "This permanently deletes the quotation and its pricing. This cannot be undone."
+              }
+              label="Delete quotation"
+              onDeleted={() => router.push("/admin/quotations")}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-red-400/30 px-4 text-[13px] font-medium text-red-300 hover:bg-red-500/10"
+            />
           </>
         }
       />
