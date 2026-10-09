@@ -131,7 +131,7 @@ export function QuotationForm({
             {quotationStatuses
               .filter((status) => {
                 if (status === form.status) return true;
-                if (status === "accepted") return ["sent", "viewed", "change_requested"].includes(form.status);
+                if (status === "accepted") return false;
                 if (form.status === "accepted") return false;
                 return status !== "viewed";
               })

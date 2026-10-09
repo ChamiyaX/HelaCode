@@ -533,55 +533,46 @@ export async function markQuotationViewed(quotationId: string, projectId: string
   return quote;
 }
 
-export async function acceptPortalQuotation(quotationId: string, projectId: string) {
-  const supabase = createServiceClient();
-  const quote = await getPortalQuotation(quotationId, projectId);
+export async function acceptQuotation(id: string) {
+  const supabase = await createSupabaseServerClient();
+  const quote = await getAdminQuotation(id);
   if (!quote) throw new Error("Quotation not found.");
   if (!["sent", "viewed", "change_requested"].includes(quote.status)) {
-    throw new Error("This quotation cannot be accepted.");
+    throw new Error(
+      quote.status === "accepted"
+        ? "This quotation is already accepted."
+        : "Send the quotation to the client before marking it accepted.",
+    );
   }
-  if (quote.validUntil) {
-    const expiry = new Date(`${quote.validUntil}T23:59:59+05:30`);
-    if (!Number.isNaN(expiry.getTime()) && expiry.getTime() < Date.now()) {
-      throw new Error("This quotation has expired.");
-    }
-  }
-  // Reject if a newer version exists for this project.
   const { data: newer } = await supabase
     .from("quotations")
     .select("id")
-    .eq("project_id", projectId)
+    .eq("project_id", quote.projectId)
     .gt("version", quote.version)
     .neq("status", "draft")
     .limit(1)
     .maybeSingle();
-  if (newer) throw new Error("A newer quotation is available. Please review the latest version.");
+  if (newer) throw new Error("A newer version of this quotation exists. Accept the latest version instead.");
 
-  const now = new Date().toISOString();
   const { data: accepted, error } = await supabase
     .from("quotations")
     .update({
       status: "accepted",
-      accepted_at: now,
+      accepted_at: new Date().toISOString(),
       change_request_message: "",
     })
-    .eq("id", quotationId)
-    .eq("project_id", projectId)
+    .eq("id", id)
     .in("status", ["sent", "viewed", "change_requested"])
     .select("id")
     .maybeSingle();
   if (error) throw new Error(error.message);
-  if (!accepted) throw new Error("This quotation cannot be accepted.");
-  await supabase
-    .from("quotations")
-    .update({ status: "expired" })
-    .eq("project_id", projectId)
-    .neq("id", quotationId)
-    .in("status", ["sent", "viewed", "change_requested"]);
+  if (!accepted) throw new Error("This quotation could not be accepted. Refresh and try again.");
+
+  await expireOlderProjectQuotations(quote.projectId, id);
 
   const { applyProjectWorkflow } = await import("@/server/projects/workflow");
   await applyProjectWorkflow({
-    projectId,
+    projectId: quote.projectId,
     status: "advance_payment_pending",
     onlyIfStatusIn: [
       "new_enquiry",
@@ -591,21 +582,21 @@ export async function acceptPortalQuotation(quotationId: string, projectId: stri
       "advance_payment_pending",
       "requirements_review",
     ],
-    useServiceRole: true,
   });
 
   await logProjectActivity({
-    projectId,
-    actor: "client",
+    projectId: quote.projectId,
+    actor: "admin",
     action: "quotation.accepted",
-    summary: `Client accepted quotation ${quote.number}`,
-    meta: { quotationId },
-    useServiceRole: true,
+    summary: `Quotation ${quote.number} marked accepted`,
+    meta: { quotationId: id },
   });
   const { notifyQuotationAccepted } = await import("@/server/notifications/events");
-  notifyQuotationAccepted({ projectId, quotationId, number: quote.number });
+  notifyQuotationAccepted({ projectId: quote.projectId, quotationId: id, number: quote.number });
 
-  return getPortalQuotation(quotationId, projectId);
+  const full = await getAdminQuotation(id);
+  if (!full) throw new Error("Could not load quotation.");
+  return full;
 }
 
 export async function requestQuotationChanges(quotationId: string, projectId: string, message: string) {

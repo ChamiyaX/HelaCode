@@ -1,10 +1,13 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
+import { useState } from "react";
 import { adminJson } from "@/admin/lib/client";
 import { useAdminQuery } from "@/admin/lib/useAdminQuery";
-import { ErrorState, LoadingState, PageHeader } from "@/admin/ui/chrome";
+import { ConfirmDialog } from "@/admin/ui/ConfirmDialog";
+import { AdminButton, ErrorState, LoadingState, PageHeader } from "@/admin/ui/chrome";
 import { QuotationForm, quotationToForm } from "@/admin/ui/QuotationForm";
+import { formatDate } from "@/admin/lib/format";
 import type { QuotationRecord } from "@/lib/quotations/types";
 
 export default function EditQuotationPage() {
@@ -14,8 +17,32 @@ export default function EditQuotationPage() {
     params.id ? `/api/admin/quotations/${params.id}` : null,
   );
 
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [accepting, setAccepting] = useState(false);
+  const [acceptError, setAcceptError] = useState("");
+
   if (loading) return <LoadingState label="Loading quotation…" />;
   if (error || !data) return <ErrorState message={error || "Quotation not found."} onRetry={() => void reload()} />;
+
+  const canAccept = ["sent", "viewed", "change_requested"].includes(data.status);
+
+  async function accept() {
+    setAccepting(true);
+    setAcceptError("");
+    try {
+      await adminJson(`/api/admin/quotations/${params.id}`, {
+        method: "PUT",
+        body: JSON.stringify({ action: "accept" }),
+      });
+      setConfirmOpen(false);
+      await reload();
+    } catch (err) {
+      setConfirmOpen(false);
+      setAcceptError(err instanceof Error ? err.message : "Could not accept the quotation.");
+    } finally {
+      setAccepting(false);
+    }
+  }
 
   return (
     <div>
@@ -23,13 +50,36 @@ export default function EditQuotationPage() {
         title={data.number}
         description={`${data.projectReference ?? ""} · ${data.clientName ?? ""} · Version ${data.version}`}
         action={
-          <a
-            href={`/api/admin/quotations/${params.id}/pdf`}
-            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/12 px-4 py-2.5 text-[13px] font-medium text-white/80 transition hover:bg-white/5"
-          >
-            Download PDF
-          </a>
+          <>
+            {canAccept ? (
+              <AdminButton type="button" onClick={() => setConfirmOpen(true)} disabled={accepting}>
+                Mark as accepted
+              </AdminButton>
+            ) : null}
+            <a
+              href={`/api/admin/quotations/${params.id}/pdf`}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/12 px-4 py-2.5 text-[13px] font-medium text-white/80 transition hover:bg-white/5"
+            >
+              Download PDF
+            </a>
+          </>
         }
+      />
+      {data.status === "accepted" ? (
+        <p className="mb-6 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200">
+          Accepted{data.acceptedAt ? ` on ${formatDate(data.acceptedAt)}` : ""}. The project is now waiting on the advance
+          payment, and this quotation can no longer be edited.
+        </p>
+      ) : null}
+      {acceptError ? <p className="mb-6 text-sm text-red-300">{acceptError}</p> : null}
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Mark quotation as accepted?"
+        body="Use this once the client has agreed to the quotation. The project moves to advance payment pending, other open quotations expire, and this quotation can no longer be edited."
+        confirmLabel="Mark accepted"
+        busy={accepting}
+        onConfirm={() => void accept()}
+        onClose={() => setConfirmOpen(false)}
       />
       {data.changeRequestMessage ? (
         <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
