@@ -19,7 +19,7 @@ const C = {
   warm: "#FFF8F0",
   line: "#EADFD3",
   muted: "#6F656B",
-  faint: "#9A8F95",
+  faint: "#857A80",
 } as const;
 
 const PAGE_W = 595.28;
@@ -27,7 +27,7 @@ const PAGE_H = 841.89;
 const MX = 40;
 const CW = PAGE_W - MX * 2;
 const CONT_TOP = 56;
-const LIMIT = PAGE_H - 64;
+const LIMIT = PAGE_H - 74;
 const FOOT_LINE = PAGE_H - 50;
 
 type Density = {
@@ -680,8 +680,8 @@ class DocumentRenderer {
         .lineWidth(0.9)
         .stroke();
       this.doc.restore();
-      this.font(false, 6.5, C.faint);
-      this.put(this.m.footerNote, MX, FOOT_LINE + 27, { width: CW, align: "center" });
+      this.font(false, 6.8, C.faint);
+      this.put(this.m.footerNote, MX, FOOT_LINE - 13, { width: CW, align: "center" });
     }
   }
 
