@@ -1,8 +1,8 @@
 import "server-only";
 import { formatLkr } from "@/lib/pricing/format";
 import { quotationStatusLabels, type QuotationRecord, type QuotationStatus } from "@/lib/quotations/types";
-import { formatPdfDate, pdfFields, pdfText, type PdfItem } from "@/server/pdf/helacode-pdf";
-import { renderQuotationPdf, type QuotationTotalRow } from "@/server/pdf/quotation-layout";
+import { COMPUTER_GENERATED_NOTE, formatPdfDate, pdfFields, pdfText, type PdfItem } from "@/server/pdf/helacode-pdf";
+import { renderDocumentPdf, type DocumentTotalRow } from "@/server/pdf/document-layout";
 import type { PortalQuotation } from "@/server/quotations/store";
 
 export type QuotationPdfInput = {
@@ -102,7 +102,7 @@ export async function buildQuotationPdf(quote: QuotationPdfInput): Promise<Buffe
   }));
 
   const discountLabel = pdfText(quote.discountLabel);
-  const totals: QuotationTotalRow[] = [
+  const totals: DocumentTotalRow[] = [
     { label: "Subtotal", value: formatLkr(quote.subtotal) },
     ...(quote.discountAmount > 0
       ? [
@@ -121,29 +121,49 @@ export async function buildQuotationPdf(quote: QuotationPdfInput): Promise<Buffe
     ? `This quotation was accepted on ${formatPdfDate(quote.acceptedAt)}. Work proceeds according to the agreed scope, timeline, and payment terms.`
     : "By accepting this quotation in the HelaCode Client Portal, or confirming in writing, the client agrees to the scope, pricing, timeline, revision policy, and terms stated above. Work begins after the advance payment clears, unless otherwise agreed.";
 
-  return renderQuotationPdf({
+  const issued = formatPdfDate(quote.issuedOn);
+  const validUntil = formatPdfDate(quote.validUntil);
+
+  return renderDocumentPdf({
+    kind: "QUOTATION",
     title: `${quote.number} · HelaCode Quotation`,
     subject: `Official quotation for ${pdfText(quote.projectName) || "project"}`,
     number: quote.number,
-    issued: formatPdfDate(quote.issuedOn),
-    validUntil: formatPdfDate(quote.validUntil),
-    version: quote.version,
+    meta: [
+      issued ? `Issued ${issued}` : "",
+      validUntil ? `Valid until ${validUntil}` : "",
+      quote.version && quote.version > 1 ? `Version ${quote.version}` : "",
+    ],
     status: statusLabel(String(quote.status)),
-    client: pdfFields([
-      ["Name", quote.clientName],
-      ["Company", quote.clientBusiness],
-      ["Phone", quote.clientPhone],
-      ["Email", quote.clientEmail],
-    ]),
-    project: pdfFields([
-      ["Project", quote.projectName],
-      ["Reference", quote.projectReference],
-    ]),
+    panels: [
+      {
+        title: "Prepared for",
+        fields: pdfFields([
+          ["Name", quote.clientName],
+          ["Company", quote.clientBusiness],
+          ["Phone", quote.clientPhone],
+          ["Email", quote.clientEmail],
+        ]),
+      },
+      {
+        title: "Project",
+        fields: pdfFields([
+          ["Project", quote.projectName],
+          ["Reference", quote.projectReference],
+        ]),
+      },
+    ],
+    summaryTitle: "Project summary",
     summary: [quote.overview, quote.scopeOfWork],
-    pages: quote.pagesText,
-    features: quote.featuresText,
+    tags: [
+      { label: "Pages", raw: quote.pagesText },
+      { label: "Features", raw: quote.featuresText },
+    ],
+    itemsTitle: "Pricing",
     items,
     totals,
+    payments: [],
+    detailsTitle: "Timeline & terms",
     details: [
       { title: "Timeline", body: quote.timeline },
       { title: "Payment terms", body: quote.paymentTerms },
@@ -153,7 +173,8 @@ export async function buildQuotationPdf(quote: QuotationPdfInput): Promise<Buffe
       { title: "Terms & conditions", body: quote.terms },
       { title: "Note", body: quote.clientNote },
     ],
-    acceptance,
+    closing: acceptance,
+    footerNote: COMPUTER_GENERATED_NOTE,
   });
 }
 

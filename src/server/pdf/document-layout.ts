@@ -2,7 +2,6 @@ import "server-only";
 import PDFDocument from "pdfkit";
 import { siteConfig } from "@/lib/site";
 import {
-  COMPUTER_GENERATED_NOTE,
   loadMark,
   pdfText,
   pdfWebsiteLabel,
@@ -11,7 +10,7 @@ import {
   type PdfItem,
 } from "@/server/pdf/helacode-pdf";
 
-const STUDIO_PHONE = "+94 70 600 2099";
+const STUDIO_PHONE = "+94 70 600 20 99";
 
 const C = {
   maroon: "#7A1F3D",
@@ -50,25 +49,30 @@ const DENSITIES: Density[] = [
   { body: 8, lead: 10.5, gap: 9, rowPad: 3.5, tagH: 16, tagGap: 4 },
 ];
 
-export type QuotationTotalRow = { label: string; value: string; kind?: "total" };
+export type DocumentTotalRow = { label: string; value: string; kind?: "total" | "balance" };
 
-export type QuotationLayoutModel = {
+export type DocumentPaymentRow = { date: string; method: string; reference: string; amount: string };
+
+export type DocumentLayoutModel = {
+  kind: "QUOTATION" | "INVOICE";
   title: string;
   subject: string;
   number: string;
-  issued: string;
-  validUntil: string;
-  version?: number;
+  /** Header lines under the number, e.g. "Issued 09 Oct 2026". Joined with a separator. */
+  meta: string[];
   status: string;
-  client: PdfField[];
-  project: PdfField[];
+  panels: { title: string; fields: PdfField[] }[];
+  summaryTitle: string;
   summary: string[];
-  pages: string;
-  features: string;
+  tags: { label: string; raw: string }[];
+  itemsTitle: string;
   items: PdfItem[];
-  totals: QuotationTotalRow[];
+  totals: DocumentTotalRow[];
+  payments: DocumentPaymentRow[];
+  detailsTitle: string;
   details: { title: string; body: string }[];
-  acceptance: string;
+  closing: string;
+  footerNote: string;
 };
 
 /** Short comma/line separated lists become tags. Anything sentence-like stays prose. */
@@ -89,7 +93,7 @@ export function parseTags(raw: string): string[] | null {
   return tags.slice(0, 40);
 }
 
-class QuotationRenderer {
+class DocumentRenderer {
   readonly doc: PDFKit.PDFDocument;
   private readonly chunks: Buffer[] = [];
   private readonly mark: Buffer | null = loadMark();
@@ -97,7 +101,7 @@ class QuotationRenderer {
   private pageCount = 1;
 
   constructor(
-    private readonly m: QuotationLayoutModel,
+    private readonly m: DocumentLayoutModel,
     private readonly d: Density,
   ) {
     this.doc = new PDFDocument({
@@ -190,7 +194,7 @@ class QuotationRenderer {
     this.font(false, 8, C.muted);
     this.put(siteConfig.name, MX, 24, { width: CW * 0.5 });
     this.font(true, 8, C.maroon);
-    this.put(`QUOTATION   ·   ${this.m.number}`, MX, 24, { width: CW, align: "right", spacing: 0.6 });
+    this.put(`${this.m.kind}   ·   ${this.m.number}`, MX, 24, { width: CW, align: "right", spacing: 0.6 });
     this.doc.save();
     this.doc.moveTo(MX, 38).lineTo(MX + CW, 38).strokeColor(C.amber).lineWidth(0.9).stroke();
     this.doc.restore();
@@ -227,16 +231,10 @@ class QuotationRenderer {
     this.put(`${pdfWebsiteLabel()}   ·   ${STUDIO_EMAIL}`, textX, 55, { width: 260 });
 
     this.font(true, 8.5, C.amber);
-    this.put("QUOTATION", MX, 17, { width: CW, align: "right", spacing: 2.2 });
+    this.put(this.m.kind, MX, 17, { width: CW, align: "right", spacing: 2.2 });
     this.font(true, 17, C.warm);
     this.put(m.number, MX, 30, { width: CW, align: "right" });
-    const dates = [
-      m.issued ? `Issued ${m.issued}` : "",
-      m.validUntil ? `Valid until ${m.validUntil}` : "",
-      m.version && m.version > 1 ? `Version ${m.version}` : "",
-    ]
-      .filter(Boolean)
-      .join("   ·   ");
+    const dates = m.meta.filter(Boolean).join("   ·   ");
     if (dates) {
       this.font(false, 8.5, C.onDark);
       this.put(dates, MX, 55, { width: CW, align: "right" });
@@ -288,10 +286,7 @@ class QuotationRenderer {
   }
 
   private details() {
-    const cols = [
-      { title: "Prepared for", fields: this.m.client },
-      { title: "Project", fields: this.m.project },
-    ].filter((col) => col.fields.length);
+    const cols = this.m.panels.filter((col) => col.fields.length).slice(0, 2);
     if (!cols.length) return;
 
     const pad = 14;
@@ -350,7 +345,7 @@ class QuotationRenderer {
   private summary() {
     const paragraphs = this.m.summary.map((p) => pdfText(p)).filter(Boolean);
     if (!paragraphs.length) return;
-    this.section("Project summary", this.d.lead * 2);
+    this.section(this.m.summaryTitle, this.d.lead * 2);
     paragraphs.forEach((text, index) => {
       if (index > 0) this.y += 3;
       this.paragraph(this.bodyLines(text, CW), MX, CW);
@@ -386,10 +381,7 @@ class QuotationRenderer {
   }
 
   private tagsSection() {
-    const groups = [
-      { label: "Pages", raw: this.m.pages },
-      { label: "Features", raw: this.m.features },
-    ]
+    const groups = this.m.tags
       .map((group) => ({ ...group, tags: parseTags(group.raw) }))
       .filter((group) => group.tags === null || group.tags.length);
     if (!groups.length) return;
@@ -441,7 +433,7 @@ class QuotationRenderer {
       this.y += headH;
     };
 
-    this.section("Pricing", headH + this.d.lead + this.d.rowPad * 2);
+    this.section(this.m.itemsTitle, headH + this.d.lead + this.d.rowPad * 2);
     drawHead();
 
     rows.forEach((row, index) => {
@@ -502,10 +494,19 @@ class QuotationRenderer {
         this.doc.rect(x, this.y + 6, 3, totalH - 12).fill(C.amber);
         this.doc.restore();
         this.font(true, 10.5, C.warm);
-        this.put(row.label, x + 14, this.y + 9, { width: boxW * 0.4 });
+        this.put(row.label, x + 14, this.y + 9, { width: boxW * 0.55 });
         this.font(true, 12, C.warm);
         this.put(row.value, x, this.y + 8.5, { width: boxW - 14, align: "right" });
         this.y += totalH + 4;
+      } else if (row.kind === "balance") {
+        this.y += 2;
+        this.doc.save();
+        this.doc.roundedRect(x, this.y, boxW, rowH + 8, 5).fillAndStroke(C.warm, C.amber);
+        this.doc.restore();
+        this.font(true, this.d.body + 0.5, C.maroon);
+        this.put(row.label, x + 14, this.y + 5, { width: boxW * 0.55 });
+        this.put(row.value, x, this.y + 5, { width: boxW - 14, align: "right" });
+        this.y += rowH + 8 + 3;
       } else {
         this.font(false, this.d.body, C.muted);
         this.put(row.label, x + 14, this.y, { width: boxW * 0.55 });
@@ -513,6 +514,63 @@ class QuotationRenderer {
         this.put(row.value, x, this.y, { width: boxW - 14, align: "right" });
         this.y += rowH;
       }
+    }
+  }
+
+  private payments() {
+    const rows = this.m.payments;
+    if (!rows.length) return;
+    const cols = [
+      { label: "DATE", w: CW * 0.2, align: "left" as const },
+      { label: "METHOD", w: CW * 0.25, align: "left" as const },
+      { label: "REFERENCE", w: CW * 0.3, align: "left" as const },
+      { label: "AMOUNT", w: CW * 0.25, align: "right" as const },
+    ];
+    const headH = 17;
+    const padX = 8;
+    const rowH = this.d.lead + this.d.rowPad;
+
+    const drawHead = () => {
+      this.need(headH + rowH);
+      this.doc.save();
+      this.doc.roundedRect(MX, this.y, CW, headH, 4).fillAndStroke(C.warm, C.line);
+      this.doc.restore();
+      this.font(true, 7, C.maroon);
+      let x = MX;
+      for (const col of cols) {
+        this.put(col.label, x + padX, this.y + 5.5, { width: col.w - padX * 2, align: col.align, spacing: 0.8 });
+        x += col.w;
+      }
+      this.y += headH;
+    };
+
+    this.section("Payment details", headH + rowH);
+    drawHead();
+    for (const row of rows) {
+      this.font(false, this.d.body, C.charcoal);
+      const ref = this.wrap(row.reference, cols[2].w - padX * 2).filter(Boolean);
+      const lines = Math.max(1, ref.length);
+      const h = lines * this.d.lead + this.d.rowPad;
+      if (this.y + h > LIMIT) {
+        this.newPage();
+        drawHead();
+      }
+      const top = this.y + this.d.rowPad / 2;
+      const cells = [row.date, row.method, ref[0] ?? "", row.amount];
+      let x = MX;
+      cells.forEach((cell, i) => {
+        this.font(i === 3, this.d.body, C.charcoal);
+        this.put(cell, x + padX, top, { width: cols[i].w - padX * 2, align: cols[i].align });
+        x += cols[i].w;
+      });
+      ref.slice(1).forEach((line, i) => {
+        this.font(false, this.d.body, C.charcoal);
+        this.put(line, MX + cols[0].w + cols[1].w + padX, top + (i + 1) * this.d.lead, {
+          width: cols[2].w - padX * 2,
+        });
+      });
+      this.y += h;
+      this.rule(this.y);
     }
   }
 
@@ -529,7 +587,7 @@ class QuotationRenderer {
     const firstWidth = cards.length === 1 ? CW : half;
     const firstRow = cards.slice(0, 2).map((card) => this.bodyLines(card.body, firstWidth).length);
     const firstRowH = titleH + Math.max(...firstRow) * this.d.lead;
-    this.section("Timeline & terms", firstRowH <= LIMIT - CONT_TOP ? firstRowH : titleH + this.d.lead * 3);
+    this.section(this.m.detailsTitle, firstRowH <= LIMIT - CONT_TOP ? firstRowH : titleH + this.d.lead * 3);
 
     for (let i = 0; i < cards.length; i += 2) {
       const pair = cards.slice(i, i + 2);
@@ -577,8 +635,8 @@ class QuotationRenderer {
     }
   }
 
-  private acceptance() {
-    const text = pdfText(this.m.acceptance);
+  private closing() {
+    const text = pdfText(this.m.closing);
     if (!text) return;
     this.font(false, Math.min(this.d.body, 8) - 0.5, C.muted);
     const lines = this.wrap(text, CW);
@@ -604,7 +662,7 @@ class QuotationRenderer {
       });
       this.put(`Page ${i + 1} of ${range.count}`, MX, FOOT_LINE + 8, { width: CW, align: "right" });
       this.font(false, 6.5, C.faint);
-      this.put(COMPUTER_GENERATED_NOTE, MX, FOOT_LINE + 21, { width: CW, align: "center" });
+      this.put(this.m.footerNote, MX, FOOT_LINE + 21, { width: CW, align: "center" });
     }
   }
 
@@ -615,8 +673,9 @@ class QuotationRenderer {
     this.tagsSection();
     this.pricing();
     this.totals();
+    this.payments();
     this.terms();
-    this.acceptance();
+    this.closing();
     this.footers();
 
     const done = new Promise<void>((resolve) => this.doc.on("end", () => resolve()));
@@ -626,10 +685,10 @@ class QuotationRenderer {
   }
 }
 
-export async function renderQuotationPdf(model: QuotationLayoutModel): Promise<Buffer> {
+export async function renderDocumentPdf(model: DocumentLayoutModel): Promise<Buffer> {
   let fallback: Buffer | null = null;
   for (const density of DENSITIES) {
-    const { buffer, pages } = await new QuotationRenderer(model, density).render();
+    const { buffer, pages } = await new DocumentRenderer(model, density).render();
     if (pages === 1) return buffer;
     fallback ??= buffer;
   }
