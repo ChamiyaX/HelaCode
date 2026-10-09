@@ -18,12 +18,12 @@ export const pdfColors = {
   zebra: "#faf7f5",
 } as const;
 
-const STUDIO_EMAIL = "helacode.lk@gmail.com";
+export const STUDIO_EMAIL = "helacode.lk@gmail.com";
 
-const COMPUTER_GENERATED_NOTE =
+export const COMPUTER_GENERATED_NOTE =
   "This is a computer-generated document. A handwritten signature is not required.";
 
-function pdfWebsiteLabel() {
+export function pdfWebsiteLabel() {
   try {
     const host = new URL(siteConfig.url).host.replace(/^www\./, "");
     if (!host || host.includes("localhost") || host.endsWith(".vercel.app")) return "helacode.lk";
@@ -91,7 +91,7 @@ function readBrandFile(file: string): Buffer | null {
   }
 }
 
-function loadMark(): Buffer | null {
+export function loadMark(): Buffer | null {
   const dir = path.join(process.cwd(), "public", "brand");
   return (
     readBrandFile(path.join(dir, "helacode-pdf-mark.png")) ??

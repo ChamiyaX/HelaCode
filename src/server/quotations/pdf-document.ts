@@ -1,7 +1,8 @@
 import "server-only";
 import { formatLkr } from "@/lib/pricing/format";
 import { quotationStatusLabels, type QuotationRecord, type QuotationStatus } from "@/lib/quotations/types";
-import { formatPdfDate, HelaPdf, pdfFields, pdfText, type PdfItem } from "@/server/pdf/helacode-pdf";
+import { formatPdfDate, pdfFields, pdfText, type PdfItem } from "@/server/pdf/helacode-pdf";
+import { renderQuotationPdf, type QuotationTotalRow } from "@/server/pdf/quotation-layout";
 import type { PortalQuotation } from "@/server/quotations/store";
 
 export type QuotationPdfInput = {
@@ -90,43 +91,6 @@ function statusLabel(status: string) {
  * Never includes internal admin notes or other clients' data.
  */
 export async function buildQuotationPdf(quote: QuotationPdfInput): Promise<Buffer> {
-  const issued = formatPdfDate(quote.issuedOn);
-  const meta = [issued, quote.version ? `Version ${quote.version}` : "", statusLabel(String(quote.status))]
-    .filter(Boolean)
-    .join("   ·   ");
-
-  const pdf = HelaPdf.open({
-    title: `${quote.number} · HelaCode Quotation`,
-    subject: `Official quotation for ${pdfText(quote.projectName) || "project"}`,
-    kicker: "QUOTATION",
-    number: quote.number,
-  });
-
-  pdf.coverHeader(meta);
-
-  const validUntil = formatPdfDate(quote.validUntil);
-  const client = pdfFields([
-    ["Name", quote.clientName],
-    ["Company", quote.clientBusiness],
-    ["Phone", quote.clientPhone],
-    ["Email", quote.clientEmail],
-    ["Valid until", validUntil],
-  ]);
-  const project = pdfFields([
-    ["Name", quote.projectName],
-    ["Reference", quote.projectReference],
-  ]);
-
-  pdf.parties(
-    client.length ? { title: "Client", fields: client } : null,
-    project.length ? { title: "Project", fields: project } : null,
-  );
-
-  pdf.prose("Project overview", quote.overview);
-  pdf.prose("Scope of work", quote.scopeOfWork);
-  pdf.prose("Pages", quote.pagesText);
-  pdf.prose("Features", quote.featuresText);
-
   const source = quote.items.length
     ? quote.items
     : [{ label: "Website design & development", quantity: 1, unitAmount: quote.total }];
@@ -137,11 +101,8 @@ export async function buildQuotationPdf(quote: QuotationPdfInput): Promise<Buffe
     amount: formatLkr(item.quantity * item.unitAmount),
   }));
 
-  pdf.section("Pricing");
-  pdf.items(items);
-
   const discountLabel = pdfText(quote.discountLabel);
-  pdf.summary([
+  const totals: QuotationTotalRow[] = [
     { label: "Subtotal", value: formatLkr(quote.subtotal) },
     ...(quote.discountAmount > 0
       ? [
@@ -151,31 +112,49 @@ export async function buildQuotationPdf(quote: QuotationPdfInput): Promise<Buffe
           },
         ]
       : []),
-    { label: "Total", value: formatLkr(quote.total), strong: true },
-    { label: `Advance (${quote.advancePercent}%)`, value: formatLkr(quote.advanceAmount) },
+    { label: "Total", value: formatLkr(quote.total), kind: "total" as const },
+    { label: `Advance payment (${quote.advancePercent}%)`, value: formatLkr(quote.advanceAmount) },
     { label: `Balance (${quote.balancePercent}%)`, value: formatLkr(quote.balanceAmount) },
-  ]);
+  ];
 
-  pdf.prose("Timeline", quote.timeline);
-  pdf.prose("Revision policy", quote.revisionPolicy);
-  pdf.prose("Client responsibilities", quote.clientResponsibilities);
-  pdf.prose("Exclusions", quote.exclusions);
-  pdf.prose("Terms & conditions", quote.terms);
-  pdf.prose("Payment terms", quote.paymentTerms);
-  pdf.prose("Note", quote.clientNote);
+  const acceptance = quote.acceptedAt
+    ? `This quotation was accepted on ${formatPdfDate(quote.acceptedAt)}. Work proceeds according to the agreed scope, timeline, and payment terms.`
+    : "By accepting this quotation in the HelaCode Client Portal, or confirming in writing, the client agrees to the scope, pricing, timeline, revision policy, and terms stated above. Work begins after the advance payment clears, unless otherwise agreed.";
 
-  pdf.section("Acceptance");
-  if (quote.acceptedAt) {
-    pdf.paragraph(
-      `This quotation was accepted on ${formatPdfDate(quote.acceptedAt)}. Work proceeds according to the agreed scope, timeline, and payment terms.`,
-    );
-  } else {
-    pdf.paragraph(
-      "By accepting this quotation in the HelaCode Client Portal, or confirming in writing, the client agrees to the scope, pricing, timeline, revision policy, and terms stated above. Work begins after the advance payment clears, unless otherwise agreed.",
-    );
-  }
-
-  return pdf.finish();
+  return renderQuotationPdf({
+    title: `${quote.number} · HelaCode Quotation`,
+    subject: `Official quotation for ${pdfText(quote.projectName) || "project"}`,
+    number: quote.number,
+    issued: formatPdfDate(quote.issuedOn),
+    validUntil: formatPdfDate(quote.validUntil),
+    version: quote.version,
+    status: statusLabel(String(quote.status)),
+    client: pdfFields([
+      ["Name", quote.clientName],
+      ["Company", quote.clientBusiness],
+      ["Phone", quote.clientPhone],
+      ["Email", quote.clientEmail],
+    ]),
+    project: pdfFields([
+      ["Project", quote.projectName],
+      ["Reference", quote.projectReference],
+    ]),
+    summary: [quote.overview, quote.scopeOfWork],
+    pages: quote.pagesText,
+    features: quote.featuresText,
+    items,
+    totals,
+    details: [
+      { title: "Timeline", body: quote.timeline },
+      { title: "Payment terms", body: quote.paymentTerms },
+      { title: "Revision policy", body: quote.revisionPolicy },
+      { title: "Client responsibilities", body: quote.clientResponsibilities },
+      { title: "Exclusions", body: quote.exclusions },
+      { title: "Terms & conditions", body: quote.terms },
+      { title: "Note", body: quote.clientNote },
+    ],
+    acceptance,
+  });
 }
 
 export function quotationPdfFilename(number: string) {
