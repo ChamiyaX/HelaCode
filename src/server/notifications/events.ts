@@ -158,7 +158,7 @@ export function notifyQuotationSent(input: {
   void notifyClient({
     kind: "client.action_required",
     title: "Action required: review quotation",
-    body: "Please accept the quotation or request changes.",
+    body: "Please review the quotation, then message HelaCode to confirm it or request changes.",
     projectId: input.projectId,
     href: `/portal/quotations/${input.quotationId}`,
     meta: { quotationId: input.quotationId, action: "quotation_approval" },
@@ -181,7 +181,7 @@ export function notifyQuotationAccepted(input: {
   void notifyAdmins({
     kind: "quotation.accepted",
     title: "Quotation accepted",
-    body: `Client accepted ${input.number}`,
+    body: `Quotation ${input.number} was accepted`,
     projectId: input.projectId,
     href: `/admin/client-projects/${input.projectId}`,
     meta: { quotationId: input.quotationId },

@@ -119,7 +119,7 @@ export async function buildQuotationPdf(quote: QuotationPdfInput): Promise<Buffe
 
   const acceptance = quote.acceptedAt
     ? `This quotation was accepted on ${formatPdfDate(quote.acceptedAt)}. Work proceeds according to the agreed scope, timeline, and payment terms.`
-    : "By accepting this quotation in the HelaCode Client Portal, or confirming in writing, the client agrees to the scope, pricing, timeline, revision policy, and terms stated above. Work begins after the advance payment clears, unless otherwise agreed.";
+    : "By confirming this quotation with HelaCode in writing, the client agrees to the scope, pricing, timeline, revision policy, and terms stated above. Work begins after the advance payment clears, unless otherwise agreed.";
 
   const issued = formatPdfDate(quote.issuedOn);
   const validUntil = formatPdfDate(quote.validUntil);

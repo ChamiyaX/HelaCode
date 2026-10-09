@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { QuotationContent, QuotationItemInput, QuotationStatus } from "@/lib/quotations/types";
 import { requireAdmin } from "@/server/cms/auth";
-import { getAdminQuotation, sendQuotation, updateQuotation } from "@/server/quotations/store";
+import { acceptQuotation, getAdminQuotation, sendQuotation, updateQuotation } from "@/server/quotations/store";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -32,6 +32,9 @@ export async function PUT(request: Request, ctx: Ctx) {
   try {
     if (body.action === "send") {
       return NextResponse.json(await sendQuotation(id));
+    }
+    if (body.action === "accept") {
+      return NextResponse.json(await acceptQuotation(id));
     }
     if (!body.content || !body.items) {
       return NextResponse.json({ error: "Content and pricing items are required." }, { status: 400 });

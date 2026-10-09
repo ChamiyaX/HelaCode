@@ -18,7 +18,7 @@ export default function AdminQuotationsPage() {
     <div>
       <PageHeader
         title="Quotations"
-        description="Create and send official quotations. Clients accept or request changes in the portal."
+        description="Create and send official quotations. Clients review them in the portal and request changes; you mark a quotation accepted once they confirm."
         action={<AdminButton href="/admin/quotations/new">New quotation</AdminButton>}
       />
       {data.length === 0 ? (

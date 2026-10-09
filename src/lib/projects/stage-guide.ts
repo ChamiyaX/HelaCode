@@ -23,11 +23,11 @@ export const stageGuide: Record<ManagedProjectStatus, StageGuide> = {
   },
   quotation_sent: {
     client: "Your official quotation is ready to review.",
-    clientNeed: "Accept the quotation, or request the changes you need.",
-    studio: "Waiting for the client to accept or request changes in the portal.",
+    clientNeed: "Confirm the quotation with HelaCode, or request the changes you need.",
+    studio: "Waiting for the client. When they confirm, open the quotation and mark it accepted.",
   },
   quotation_accepted: {
-    client: "You accepted the quotation. The next step is the advance payment.",
+    client: "The quotation is accepted. The next step is the advance payment.",
     clientNeed: "Arrange the advance. HelaCode will confirm it here once it is received.",
     studio: "Record the advance when it arrives. Do not mark it paid until the money is in.",
   },

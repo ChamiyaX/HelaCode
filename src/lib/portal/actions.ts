@@ -45,7 +45,7 @@ export function buildPortalActions(input: PortalActionInput): PortalAction[] {
       id: "quote-approve",
       kind: "quotation_approval",
       title: "Quotation awaiting approval",
-      detail: `Please review quotation ${latest.number} and accept it, or request changes.`,
+      detail: `Please review quotation ${latest.number}. Message HelaCode to confirm it, or request changes.`,
       href: `/portal/quotations/${latest.id}`,
       cta: "Review quotation",
       urgency: "high",
