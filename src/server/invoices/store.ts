@@ -697,6 +697,136 @@ export async function applyProjectPaymentToInvoice(input: {
   return invoice.number;
 }
 
+async function refreshInvoiceStatus(supabase: Awaited<ReturnType<typeof adminClient>>, invoiceId: string) {
+  const { data } = await supabase.from("invoices").select("status").eq("id", invoiceId).maybeSingle();
+  const stored = String(data?.status ?? "");
+  if (!stored || stored === "draft" || stored === "cancelled") return;
+  const invoice = await loadInvoice(supabase, invoiceId);
+  if (!invoice) return;
+  const status = resolveInvoiceStatus({
+    stored: "issued",
+    dueDate: invoice.dueDate,
+    total: invoice.total,
+    amountPaid: invoice.amountPaid,
+    paymentCount: invoice.payments.length,
+  });
+  await supabase.from("invoices").update({ status }).eq("id", invoiceId);
+}
+
+/** Project payments that were created from, or applied to, this invoice are tagged "Invoice HC-INV-…" in their note. */
+async function findLinkedProjectPayments(
+  supabase: Awaited<ReturnType<typeof adminClient>>,
+  projectId: string,
+  invoiceNumber: string,
+) {
+  const { data, error } = await supabase
+    .from("payments")
+    .select("id, amount, payment_date, reference, note")
+    .eq("project_id", projectId)
+    .like("note", `%Invoice ${invoiceNumber}%`);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as { id: string; amount: number | string; payment_date: string | null; reference: string; note: string }[];
+}
+
+export async function deleteInvoice(id: string) {
+  const existing = await getAdminInvoice(id);
+  if (!existing) throw new Error("Invoice not found.");
+  const supabase = await adminClient();
+  let removedProjectPayments = 0;
+  if (existing.projectId) {
+    const linked = await findLinkedProjectPayments(supabase, existing.projectId, existing.number);
+    if (linked.length) {
+      const { error } = await supabase.from("payments").delete().in("id", linked.map((row) => row.id));
+      if (error) throw new Error(error.message);
+      removedProjectPayments = linked.length;
+    }
+  }
+  const { error } = await supabase.from("invoices").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+  if (existing.projectId) {
+    await logProjectActivity({
+      projectId: existing.projectId,
+      actor: "admin",
+      action: "invoice.deleted",
+      summary: `Deleted invoice ${existing.number}${removedProjectPayments ? ` and ${removedProjectPayments} linked payment(s)` : ""}`,
+      meta: { invoiceId: id, removedProjectPayments },
+    });
+  }
+  return { removedProjectPayments };
+}
+
+export async function deleteInvoicePayment(invoiceId: string, paymentId: string) {
+  const existing = await getAdminInvoice(invoiceId);
+  if (!existing) throw new Error("Invoice not found.");
+  const payment = existing.payments.find((item) => item.id === paymentId);
+  if (!payment) throw new Error("Payment not found on this invoice.");
+  const supabase = await adminClient();
+
+  if (existing.projectId) {
+    const linked = await findLinkedProjectPayments(supabase, existing.projectId, existing.number);
+    const match = linked.find(
+      (row) =>
+        Math.abs(Number(row.amount) - payment.amount) < 0.005 &&
+        (!row.payment_date || row.payment_date.slice(0, 10) === payment.paymentDate.slice(0, 10)),
+    );
+    if (match) {
+      const { error } = await supabase.from("payments").delete().eq("id", match.id);
+      if (error) throw new Error(error.message);
+    }
+  }
+  const { error } = await supabase.from("invoice_payments").delete().eq("id", paymentId).eq("invoice_id", invoiceId);
+  if (error) throw new Error(error.message);
+  await refreshInvoiceStatus(supabase, invoiceId);
+  await writeEvent(supabase, invoiceId, "payment_deleted", `Deleted a payment of Rs. ${payment.amount.toLocaleString("en-LK")}.`, {
+    amount: payment.amount,
+  });
+  if (existing.projectId) {
+    await logProjectActivity({
+      projectId: existing.projectId,
+      actor: "admin",
+      action: "payment.deleted",
+      summary: `Deleted a Rs. ${payment.amount.toLocaleString("en-LK")} payment from invoice ${existing.number}`,
+      meta: { invoiceId, amount: payment.amount },
+    });
+  }
+  const updated = await loadInvoice(supabase, invoiceId);
+  if (!updated) throw new Error("Could not load the invoice.");
+  return updated;
+}
+
+/** When a project payment tagged with an invoice number is deleted, take the matching amount off that invoice too. */
+export async function removeInvoicePaymentForProjectPayment(input: {
+  note: string;
+  amount: number;
+  paymentDate: string | null;
+  reference: string;
+}) {
+  const number = /Invoice (HC-INV-\d{4}-\d{3,})/.exec(input.note)?.[1];
+  if (!number) return;
+  const supabase = await adminClient();
+  const { data: invoice } = await supabase.from("invoices").select("id").eq("number", number).maybeSingle();
+  if (!invoice) return;
+  const invoiceId = invoice.id as string;
+  const { data: rows, error } = await supabase
+    .from("invoice_payments")
+    .select("id, amount, payment_date, payment_reference")
+    .eq("invoice_id", invoiceId);
+  if (error) throw new Error(error.message);
+  const candidates = (rows ?? []).filter(
+    (row) =>
+      Math.abs(Number(row.amount) - input.amount) < 0.005 &&
+      (!input.paymentDate || String(row.payment_date).slice(0, 10) === input.paymentDate.slice(0, 10)),
+  );
+  const match = candidates.find((row) => row.payment_reference === input.reference) ?? candidates[0];
+  if (!match) return;
+  const { error: deleteError } = await supabase.from("invoice_payments").delete().eq("id", match.id);
+  if (deleteError) throw new Error(deleteError.message);
+  await refreshInvoiceStatus(supabase, invoiceId);
+  await writeEvent(supabase, invoiceId, "payment_deleted", `Deleted a payment of Rs. ${input.amount.toLocaleString("en-LK")} (removed from the project payments).`, {
+    amount: input.amount,
+  });
+}
+
 export async function recordInvoicePayment(id: string, input: InvoicePaymentInput) {
   const existing = await getAdminInvoice(id);
   if (!existing) throw new Error("Invoice not found.");

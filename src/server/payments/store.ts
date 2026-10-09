@@ -391,3 +391,25 @@ export async function updatePayment(id: string, input: Omit<PaymentInput, "proje
   if (!fresh) throw new Error("Could not reload payment.");
   return fresh;
 }
+
+export async function deletePayment(id: string) {
+  const existing = await getAdminPayment(id);
+  if (!existing) throw new Error("Payment not found.");
+  const { removeInvoicePaymentForProjectPayment } = await import("@/server/invoices/store");
+  await removeInvoicePaymentForProjectPayment({
+    note: existing.note,
+    amount: existing.amount,
+    paymentDate: existing.paymentDate,
+    reference: existing.reference,
+  });
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from("payments").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+  await logProjectActivity({
+    projectId: existing.projectId,
+    actor: "admin",
+    action: "payment.deleted",
+    summary: `Deleted payment ${existing.reference} (${existing.amount})`,
+    meta: { reference: existing.reference, amount: existing.amount, status: existing.status },
+  });
+}

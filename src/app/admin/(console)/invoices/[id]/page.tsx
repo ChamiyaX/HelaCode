@@ -1,10 +1,11 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { adminJson } from "@/admin/lib/client";
 import { formatDate } from "@/admin/lib/format";
 import { useAdminQuery } from "@/admin/lib/useAdminQuery";
+import { DeleteAction } from "@/admin/ui/DeleteAction";
 import { AdminButton, ErrorState, LoadingState, PageHeader } from "@/admin/ui/chrome";
 import { Field, Select, TextArea, TextInput } from "@/admin/ui/fields";
 import { InvoiceForm } from "@/admin/ui/InvoiceForm";
@@ -17,6 +18,7 @@ import {
   type InvoicePaymentMethod,
   type InvoiceRecord,
 } from "@/lib/invoices/types";
+import { invoiceDeleteWarning } from "@/lib/admin/delete-warnings";
 import { formatLkr } from "@/lib/pricing/format";
 
 function toDraft(invoice: InvoiceRecord): InvoiceDraftInput {
@@ -48,6 +50,7 @@ function toDraft(invoice: InvoiceRecord): InvoiceDraftInput {
 
 export default function AdminInvoiceDetailPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const { data, error, loading, reload, setData } = useAdminQuery<InvoiceRecord>(`/api/admin/invoices/${params.id}`);
   const [draft, setDraft] = useState<InvoiceDraftInput | null>(null);
   const [busy, setBusy] = useState(false);
@@ -103,12 +106,22 @@ export default function AdminInvoiceDetailPage() {
         title={invoice.number}
         description={`${invoiceTypeLabels[invoice.invoiceType]} invoice · ${invoiceStatusLabels[invoice.status]}`}
         action={
-          <a
-            href={`/api/admin/invoices/${invoice.id}/pdf`}
-            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/12 px-4 text-[13px] font-medium text-white/80"
-          >
-            Download PDF
-          </a>
+          <>
+            <a
+              href={`/api/admin/invoices/${invoice.id}/pdf`}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/12 px-4 text-[13px] font-medium text-white/80"
+            >
+              Download PDF
+            </a>
+            <DeleteAction
+              endpoint={`/api/admin/invoices/${invoice.id}`}
+              title={`Delete ${invoice.number}?`}
+              body={invoiceDeleteWarning(invoice)}
+              label="Delete invoice"
+              onDeleted={() => router.push("/admin/invoices")}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-red-400/30 px-4 text-[13px] font-medium text-red-300 hover:bg-red-500/10"
+            />
+          </>
         }
       />
       <div className="mb-6 grid gap-3 rounded-xl border border-white/8 bg-graphite p-4 text-sm sm:grid-cols-4">
@@ -233,9 +246,17 @@ export default function AdminInvoiceDetailPage() {
               ) : (
                 <ul className="mt-3 space-y-2 text-sm text-white/70">
                   {invoice.payments.map((item) => (
-                    <li key={item.id}>
-                      {formatDate(item.paymentDate)} · {formatLkr(item.amount)} · {invoicePaymentMethodLabels[item.paymentMethod]}
-                      {item.paymentReference ? ` · ${item.paymentReference}` : ""}
+                    <li key={item.id} className="flex flex-wrap items-center justify-between gap-2">
+                      <span>
+                        {formatDate(item.paymentDate)} · {formatLkr(item.amount)} · {invoicePaymentMethodLabels[item.paymentMethod]}
+                        {item.paymentReference ? ` · ${item.paymentReference}` : ""}
+                      </span>
+                      <DeleteAction
+                        endpoint={`/api/admin/invoices/${invoice.id}/payments?paymentId=${item.id}`}
+                        title="Delete this payment?"
+                        body="This removes the payment from the invoice and from the project payments. The invoice status is recalculated. The project status does not roll back."
+                        onDeleted={() => reload()}
+                      />
                     </li>
                   ))}
                 </ul>

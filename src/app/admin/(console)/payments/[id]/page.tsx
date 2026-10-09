@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { formatDate } from "@/admin/lib/format";
 import { useAdminQuery } from "@/admin/lib/useAdminQuery";
+import { DeleteAction } from "@/admin/ui/DeleteAction";
 import { ErrorState, LoadingState, PageHeader } from "@/admin/ui/chrome";
 import { PaymentForm } from "@/admin/ui/PaymentForm";
+import { paymentDeleteWarning } from "@/lib/admin/delete-warnings";
 import { formatLkr } from "@/lib/pricing/format";
 import {
   paymentMethodLabels,
@@ -17,6 +19,7 @@ import {
 
 export default function AdminPaymentDetailPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const payment = useAdminQuery<PaymentRecord>(params.id ? `/api/admin/payments/${params.id}` : null);
   const projects = useAdminQuery<PaymentProjectOption[]>("/api/admin/payments?projects=1");
 
@@ -36,9 +39,19 @@ export default function AdminPaymentDetailPage() {
         title={row.reference}
         description={`${paymentTypeLabels[row.paymentType]} · ${formatLkr(row.amount)} · ${paymentStatusLabels[row.status]}`}
         action={
-          <Link href="/admin/payments" className="text-[13px] text-[#93c5fd]">
-            Back to list
-          </Link>
+          <>
+            <Link href="/admin/payments" className="inline-flex min-h-11 items-center text-[13px] text-[#93c5fd]">
+              Back to list
+            </Link>
+            <DeleteAction
+              endpoint={`/api/admin/payments/${row.id}`}
+              title={`Delete payment ${row.reference}?`}
+              body={paymentDeleteWarning(row)}
+              label="Delete payment"
+              onDeleted={() => router.push("/admin/payments")}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-red-400/30 px-4 text-[13px] font-medium text-red-300 hover:bg-red-500/10"
+            />
+          </>
         }
       />
 

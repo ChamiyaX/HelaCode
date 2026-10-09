@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { formatDate } from "@/admin/lib/format";
 import { useAdminQuery } from "@/admin/lib/useAdminQuery";
+import { invoiceNumberFromNote, paymentDeleteWarning } from "@/lib/admin/delete-warnings";
+import { DeleteAction } from "@/admin/ui/DeleteAction";
 import { AdminResponsiveList } from "@/admin/ui/AdminResponsiveList";
 import { AdminButton, EmptyState, ErrorState, LoadingState, PageHeader } from "@/admin/ui/chrome";
 import { formatLkr } from "@/lib/pricing/format";
@@ -12,10 +14,6 @@ import {
   paymentTypeLabels,
   type PaymentRecord,
 } from "@/lib/payments/types";
-
-function invoiceFromNote(note: string) {
-  return /Invoice (HC-INV-\d{4}-\d{3,})/.exec(note)?.[1] ?? "";
-}
 
 export default function AdminPaymentsPage() {
   const { data, error, loading, reload } = useAdminQuery<PaymentRecord[]>("/api/admin/payments");
@@ -44,6 +42,15 @@ export default function AdminPaymentsPage() {
           rowKey={(payment) => payment.id}
           mobileTitle={(payment) => <span className="font-mono">{payment.reference}</span>}
           mobileHref={(payment) => `/admin/payments/${payment.id}`}
+          emptyActionsLabel=""
+          actions={(payment) => (
+            <DeleteAction
+              endpoint={`/api/admin/payments/${payment.id}`}
+              title={`Delete payment ${payment.reference}?`}
+              body={paymentDeleteWarning(payment)}
+              onDeleted={() => reload()}
+            />
+          )}
           mobileAside={(payment) => (
             <span className="text-[11px] font-medium text-gold">{paymentStatusLabels[payment.status]}</span>
           )}
@@ -65,7 +72,7 @@ export default function AdminPaymentsPage() {
               header: "Invoice",
               mobileLabel: "Invoice",
               cell: (payment) => (
-                <span className="font-mono text-[12px] text-white/65">{invoiceFromNote(payment.note) || "—"}</span>
+                <span className="font-mono text-[12px] text-white/65">{invoiceNumberFromNote(payment.note) || "—"}</span>
               ),
             },
             {

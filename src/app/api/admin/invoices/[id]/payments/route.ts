@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { isInvoicePaymentMethod, type InvoicePaymentInput } from "@/lib/invoices/types";
 import { requireAdmin } from "@/server/cms/auth";
-import { recordInvoicePayment } from "@/server/invoices/store";
+import { deleteInvoicePayment, recordInvoicePayment } from "@/server/invoices/store";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -27,6 +27,19 @@ export async function POST(request: Request, ctx: Ctx) {
       notes: String(body.notes ?? ""),
     });
     return NextResponse.json(updated, { status: 201 });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Failed." }, { status: 400 });
+  }
+}
+
+export async function DELETE(request: Request, ctx: Ctx) {
+  const gate = await requireAdmin();
+  if (!gate.ok) return gate.response;
+  const { id } = await ctx.params;
+  const paymentId = new URL(request.url).searchParams.get("paymentId") ?? "";
+  if (!paymentId) return NextResponse.json({ error: "Choose a payment to delete." }, { status: 400 });
+  try {
+    return NextResponse.json(await deleteInvoicePayment(id, paymentId));
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Failed." }, { status: 400 });
   }
