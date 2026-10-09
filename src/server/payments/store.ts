@@ -286,6 +286,26 @@ export async function createPayment(input: PaymentInput): Promise<PaymentRecord>
     });
   }
 
+  if (payment.status === "paid" || payment.status === "partial") {
+    try {
+      const { applyProjectPaymentToInvoice } = await import("@/server/invoices/store");
+      const invoiceNumber = await applyProjectPaymentToInvoice({
+        projectId: payment.projectId,
+        amount: payment.amount,
+        paymentDate: payment.paymentDate ?? "",
+        paymentMethod: payment.paymentMethod,
+        paymentReference: payment.reference,
+      });
+      if (invoiceNumber) {
+        const note = [payment.note, `Invoice ${invoiceNumber}`].filter(Boolean).join(" - ").slice(0, 500);
+        await supabase.from("payments").update({ note }).eq("id", payment.id);
+        payment.note = note;
+      }
+    } catch (invoiceError) {
+      console.error("[payments] could not apply payment to invoice", invoiceError);
+    }
+  }
+
   const { notifyPaymentRecorded } = await import("@/server/notifications/events");
   const { formatLkr } = await import("@/lib/pricing/format");
   notifyPaymentRecorded({
