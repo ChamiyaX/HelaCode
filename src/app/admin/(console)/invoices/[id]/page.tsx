@@ -254,7 +254,7 @@ export default function AdminInvoiceDetailPage() {
                       <DeleteAction
                         endpoint={`/api/admin/invoices/${invoice.id}/payments?paymentId=${item.id}`}
                         title="Delete this payment?"
-                        body="This removes the payment from the invoice and from the project payments. The invoice status is recalculated. The project status does not roll back."
+                        body="This removes the payment from the invoice and recalculates its status. If it was recorded from this invoice it is also removed from the project payments; a payment entered on the Payments page is kept. The project status does not roll back."
                         onDeleted={() => reload()}
                       />
                     </li>
