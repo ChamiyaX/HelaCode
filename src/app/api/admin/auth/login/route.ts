@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { isRateLimited } from "@/lib/rate-limit";
+import { isRateLimitedReadonly, recordRateLimitHit } from "@/lib/rate-limit";
 import { requestClientIp } from "@/lib/security/client-ip";
 import { isServiceRoleConfigured, isSupabaseConfigured, getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/env";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -10,28 +10,67 @@ import {
   createAdminClockValue,
 } from "@/server/security/session-clock";
 
+const WINDOW_MS = 15 * 60 * 1000;
+const NO_STORE = { "Cache-Control": "no-store" };
+const INVALID = "Invalid email or password.";
+
+function reply(body: Record<string, unknown>, status = 200, headers: Record<string, string> = {}) {
+  return NextResponse.json(body, { status, headers: { ...NO_STORE, ...headers } });
+}
+
+function sameOrigin(request: Request) {
+  const origin = request.headers.get("origin");
+  if (!origin) return true;
+  try {
+    return new URL(origin).host === new URL(request.url).host;
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(request: Request) {
+  if (!sameOrigin(request)) return reply({ error: "Invalid request." }, 403);
+
   const ip = requestClientIp(request);
-  if (isRateLimited(`admin-login:${ip}`, 12, 15 * 60 * 1000)) {
-    return NextResponse.json({ error: "Please wait a moment, then try again." }, { status: 429 });
+  const ipKey = `admin-login-fail:ip:${ip}`;
+  if (isRateLimitedReadonly(ipKey, 20, WINDOW_MS)) {
+    return reply({ error: "Too many attempts. Please wait a few minutes and try again." }, 429, {
+      "Retry-After": String(WINDOW_MS / 1000),
+    });
   }
 
   if (!isSupabaseConfigured()) {
-    return NextResponse.json({ error: "Admin sign-in is unavailable." }, { status: 503 });
+    return reply({ error: "Admin sign-in is unavailable." }, 503);
   }
 
-  let body: { email?: string; password?: string };
+  let body: { email?: unknown; password?: unknown };
   try {
-    body = (await request.json()) as { email?: string; password?: string };
+    body = (await request.json()) as { email?: unknown; password?: unknown };
   } catch {
-    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    return reply({ error: "Invalid request." }, 400);
   }
 
-  const email = String(body.email ?? "").trim();
-  const password = String(body.password ?? "");
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  const password = typeof body.password === "string" ? body.password : "";
   if (!email || !password) {
-    return NextResponse.json({ error: "Email and password are required." }, { status: 400 });
+    return reply({ error: "Email and password are required." }, 400);
   }
+  if (email.length > 254 || password.length > 256) {
+    return reply({ error: INVALID }, 401);
+  }
+
+  const accountKey = `admin-login-fail:acct:${ip}:${email}`;
+  if (isRateLimitedReadonly(accountKey, 5, WINDOW_MS)) {
+    return reply({ error: "Too many attempts. Please wait a few minutes and try again." }, 429, {
+      "Retry-After": String(WINDOW_MS / 1000),
+    });
+  }
+
+  const fail = (status: number, message: string) => {
+    recordRateLimitHit(ipKey, WINDOW_MS);
+    recordRateLimitHit(accountKey, WINDOW_MS);
+    return reply({ error: message }, status);
+  };
 
   const jar: Array<{ name: string; value: string; options?: Record<string, unknown> }> = [];
 
@@ -52,8 +91,12 @@ export async function POST(request: Request) {
   });
 
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error && (error.name === "AuthRetryableFetchError" || (error.status ?? 0) >= 500)) {
+    console.error("[admin-login] auth provider error", error.message);
+    return reply({ error: "Sign-in is temporarily unavailable. Please try again shortly." }, 503);
+  }
   if (error || !data.user) {
-    return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
+    return fail(401, INVALID);
   }
 
   let isAdmin = false;
@@ -76,7 +119,7 @@ export async function POST(request: Request) {
 
   if (!isAdmin) {
     await supabase.auth.signOut();
-    return NextResponse.json({ error: "Not authorized." }, { status: 403 });
+    return fail(401, INVALID);
   }
 
   let clock: string;
@@ -85,10 +128,10 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("[admin-login]", error instanceof Error ? error.message : error);
     await supabase.auth.signOut();
-    return NextResponse.json({ error: "Admin sign-in is unavailable." }, { status: 503 });
+    return reply({ error: "Admin sign-in is unavailable." }, 503);
   }
 
-  const response = NextResponse.json({ ok: true });
+  const response = NextResponse.json({ ok: true }, { headers: NO_STORE });
   response.cookies.set(ADMIN_CLOCK_COOKIE, clock, adminClockCookieOptions);
   jar.forEach(({ name, value, options }) => {
     response.cookies.set(name, value, options);
