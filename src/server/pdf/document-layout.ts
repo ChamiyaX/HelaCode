@@ -11,6 +11,7 @@ import {
 } from "@/server/pdf/helacode-pdf";
 
 const STUDIO_PHONE = "+94 70 600 20 99";
+const TAGLINE = "IDEAS / CODE / DIGITAL";
 
 const C = {
   maroon: "#7A1F3D",
@@ -20,23 +21,21 @@ const C = {
   line: "#EADFD3",
   muted: "#6F656B",
   faint: "#9A8F95",
-  onDark: "#CFC5CB",
-  tagBorder: "#F1D3A0",
 } as const;
 
 const PAGE_W = 595.28;
 const PAGE_H = 841.89;
 const MX = 40;
 const CW = PAGE_W - MX * 2;
-const HEADER_H = 96;
 const CONT_TOP = 56;
-const LIMIT = PAGE_H - 62;
-const FOOT_LINE = PAGE_H - 48;
+const LIMIT = PAGE_H - 64;
+const FOOT_LINE = PAGE_H - 50;
 
 type Density = {
   body: number;
   lead: number;
   gap: number;
+  head: number;
   rowPad: number;
   tagH: number;
   tagGap: number;
@@ -44,9 +43,11 @@ type Density = {
 
 /** Tried in order; the first that fits on one A4 page wins. Body text never drops below 8pt. */
 const DENSITIES: Density[] = [
-  { body: 9, lead: 12.5, gap: 16, rowPad: 6, tagH: 18, tagGap: 5 },
-  { body: 8.5, lead: 11.5, gap: 12, rowPad: 4.5, tagH: 17, tagGap: 4 },
-  { body: 8, lead: 10.5, gap: 9, rowPad: 3.5, tagH: 16, tagGap: 4 },
+  { body: 9, lead: 12.5, gap: 16, head: 24, rowPad: 6, tagH: 20, tagGap: 6 },
+  { body: 9, lead: 12, gap: 11, head: 22, rowPad: 5, tagH: 18, tagGap: 5 },
+  { body: 8.5, lead: 11.5, gap: 12, head: 22, rowPad: 4.5, tagH: 18, tagGap: 5 },
+  { body: 8.5, lead: 11, gap: 10, head: 21, rowPad: 4, tagH: 17, tagGap: 4 },
+  { body: 8, lead: 10.5, gap: 9, head: 20, rowPad: 3.5, tagH: 16, tagGap: 4 },
 ];
 
 export type DocumentTotalRow = { label: string; value: string; kind?: "total" | "balance" };
@@ -58,18 +59,17 @@ export type DocumentLayoutModel = {
   title: string;
   subject: string;
   number: string;
-  /** Header lines under the number, e.g. "Issued 09 Oct 2026". Joined with a separator. */
+  /** Lines under the number, e.g. "Date: 09 Oct 2026". Blank entries are skipped. */
   meta: string[];
   status: string;
   panels: { title: string; fields: PdfField[] }[];
   summaryTitle: string;
   summary: string[];
+  /** Each group becomes its own headed block of rounded tags. */
   tags: { label: string; raw: string }[];
-  itemsTitle: string;
   items: PdfItem[];
   totals: DocumentTotalRow[];
   payments: DocumentPaymentRow[];
-  detailsTitle: string;
   details: { title: string; body: string }[];
   closing: string;
   footerNote: string;
@@ -191,13 +191,14 @@ class DocumentRenderer {
   private newPage() {
     this.doc.addPage();
     this.pageCount += 1;
-    this.font(false, 8, C.muted);
-    this.put(siteConfig.name, MX, 24, { width: CW * 0.5 });
+    this.font(true, 9, C.charcoal);
+    this.put("Hela", MX, 24);
+    const helaW = this.doc.widthOfString("Hela");
+    this.font(true, 9, C.maroon);
+    this.put("Code", MX + helaW, 24);
     this.font(true, 8, C.maroon);
-    this.put(`${this.m.kind}   ·   ${this.m.number}`, MX, 24, { width: CW, align: "right", spacing: 0.6 });
-    this.doc.save();
-    this.doc.moveTo(MX, 38).lineTo(MX + CW, 38).strokeColor(C.amber).lineWidth(0.9).stroke();
-    this.doc.restore();
+    this.put(`${this.m.kind}   ·   ${this.m.number}`, MX, 24.5, { width: CW, align: "right", spacing: 0.8 });
+    this.rule(40, C.maroon, 0.8);
     this.y = CONT_TOP;
   }
 
@@ -209,70 +210,81 @@ class DocumentRenderer {
 
   private header() {
     const { m } = this;
-    this.doc.save();
-    this.doc.rect(0, 0, PAGE_W, HEADER_H).fill(C.charcoal);
-    this.doc.rect(0, HEADER_H, PAGE_W, 3).fill(C.maroon);
-    this.doc.restore();
-
+    const top = 30;
+    const markH = 46;
     let textX = MX;
     if (this.mark) {
       try {
-        const height = 52;
-        const width = Math.round(height * (220 / 150));
-        this.doc.image(this.mark, MX, (HEADER_H - height) / 2, { height });
-        textX = MX + width + 12;
+        const markW = Math.round(markH * (220 / 150));
+        this.doc.save();
+        this.doc.roundedRect(MX, top, markW, markH, 8).clip();
+        this.doc.image(this.mark, MX, top, { height: markH });
+        this.doc.restore();
+        textX = MX + markW + 12;
       } catch {
         textX = MX;
       }
     }
-    this.font(true, 17, C.warm);
-    this.put(siteConfig.name, textX, 33, { width: 200 });
-    this.font(false, 8, C.onDark);
-    this.put(`${pdfWebsiteLabel()}   ·   ${STUDIO_EMAIL}`, textX, 55, { width: 260 });
+    this.font(true, 25, C.charcoal);
+    this.put("Hela", textX, top + 3);
+    const helaW = this.doc.widthOfString("Hela");
+    this.font(true, 25, C.maroon);
+    this.put("Code", textX + helaW, top + 3);
+    this.font(true, 6.5, C.muted);
+    this.put(TAGLINE, textX + 1, top + 36, { spacing: 2.6 });
 
-    this.font(true, 8.5, C.amber);
-    this.put(this.m.kind, MX, 17, { width: CW, align: "right", spacing: 2.2 });
-    this.font(true, 17, C.warm);
-    this.put(m.number, MX, 30, { width: CW, align: "right" });
-    const dates = m.meta.filter(Boolean).join("   ·   ");
-    if (dates) {
-      this.font(false, 8.5, C.onDark);
-      this.put(dates, MX, 55, { width: CW, align: "right" });
+    const blockW = 176;
+    const bx = MX + CW - blockW;
+    const tx = bx + 15;
+    const tw = MX + CW - tx;
+    let y = top - 2;
+    this.font(true, 17, C.maroon);
+    this.put(m.kind, tx, y, { width: tw, spacing: 2.2 });
+    y += 24;
+    this.font(false, 12, C.charcoal);
+    this.put(m.number, tx, y, { width: tw });
+    y += 19;
+    this.font(false, 8.5, C.charcoal);
+    for (const line of m.meta.filter(Boolean)) {
+      this.put(line, tx, y, { width: tw });
+      y += 12.5;
     }
-    const status = pdfText(m.status).toUpperCase();
+    const status = pdfText(m.status);
     if (status) {
-      this.font(true, 7.5, C.charcoal);
-      const pillW = this.doc.widthOfString(status, { characterSpacing: 1 }) + 20;
-      const pillX = MX + CW - pillW;
-      this.doc.save();
-      this.doc.roundedRect(pillX, 70, pillW, 16, 8).fill(C.amber);
-      this.doc.restore();
-      this.font(true, 7.5, C.charcoal);
-      this.put(status, pillX, 74.5, { width: pillW, align: "center", spacing: 1 });
+      this.font(false, 8.5, C.charcoal);
+      this.put("Status: ", tx, y);
+      const labelW = this.doc.widthOfString("Status: ");
+      this.font(true, 8.5, C.amber);
+      this.put(status, tx + labelW, y, { width: tw - labelW });
+      y += 12.5;
     }
-    this.y = HEADER_H + 3 + 22;
+    const blockBottom = y;
+    this.doc.save();
+    this.doc.moveTo(bx, top - 2).lineTo(bx, blockBottom - 2).strokeColor(C.maroon).lineWidth(1.2).stroke();
+    this.doc.restore();
+
+    const ruleY = Math.max(top + markH, blockBottom) + 12;
+    this.rule(ruleY, C.maroon, 1);
+    this.y = ruleY + 20;
   }
 
-  private heading(title: string, minContent = 30) {
-    this.need(16 + minContent);
+  /** Maroon caps title with a short amber underline, as in the reference. */
+  private heading(title: string, x: number, y: number) {
+    this.font(true, 9, C.maroon);
+    this.put(title.toUpperCase(), x, y, { spacing: 1.4 });
     this.doc.save();
-    this.doc.rect(MX, this.y + 0.5, 3, 10).fill(C.amber);
+    this.doc.rect(x, y + 14, 22, 1.8).fill(C.amber);
     this.doc.restore();
-    this.font(true, 8.5, C.maroon);
-    const label = title.toUpperCase();
-    this.put(label, MX + 10, this.y + 1.5, { spacing: 1.3 });
-    const labelW = this.doc.widthOfString(label, { characterSpacing: 1.3 });
-    this.rule(this.y + 6.5, C.line, 0.6, MX + 10 + labelW + 10);
-    this.y += 18;
   }
 
   private section(title: string, minContent = 30) {
     if (this.y > CONT_TOP + 2) this.y += this.d.gap;
-    this.heading(title, minContent);
+    this.need(this.d.head + minContent);
+    this.heading(title, MX, this.y);
+    this.y += this.d.head;
   }
 
   private paragraph(lines: string[], x: number, width: number) {
-    this.font(false, this.d.body, C.charcoal);
     for (const line of lines) {
       if (!line) {
         this.y += 4;
@@ -289,10 +301,9 @@ class DocumentRenderer {
     const cols = this.m.panels.filter((col) => col.fields.length).slice(0, 2);
     if (!cols.length) return;
 
-    const pad = 14;
-    const gutter = 26;
-    const labelW = 56;
-    const colW = (CW - pad * 2 - gutter * (cols.length - 1)) / cols.length;
+    const gutter = 28;
+    const colW = (CW - gutter * (cols.length - 1)) / cols.length;
+    const labelW = 62;
     const valueW = colW - labelW;
 
     this.font(false, this.d.body, C.charcoal);
@@ -303,43 +314,28 @@ class DocumentRenderer {
       })),
     );
     const heights = measured.map((rows) =>
-      rows.reduce((sum, row) => sum + Math.max(1, row.lines.length) * this.d.lead + 2, 0),
+      rows.reduce((sum, row) => sum + Math.max(1, row.lines.length) * this.d.lead + 3, 0),
     );
-    const panelH = pad + 16 + Math.max(...heights) + pad - 4;
-    this.need(panelH);
+    const height = this.d.head + Math.max(...heights);
+    this.need(height);
 
     const top = this.y;
-    this.doc.save();
-    this.doc.roundedRect(MX, top, CW, panelH, 7).fillAndStroke(C.warm, C.line);
-    this.doc.restore();
-
     cols.forEach((col, index) => {
-      const x = MX + pad + index * (colW + gutter);
-      this.font(true, 7.5, C.maroon);
-      this.put(col.title.toUpperCase(), x, top + pad, { width: colW, spacing: 1.2 });
-      let cursor = top + pad + 16;
+      const x = MX + index * (colW + gutter);
+      this.heading(col.title, x, top);
+      let cursor = top + this.d.head;
       measured[index].forEach((row) => {
-        this.font(false, 7.5, C.muted);
-        this.put(row.label, x, cursor + 1, { width: labelW - 6 });
+        this.font(false, 6.8, C.charcoal);
+        this.put(row.label.toUpperCase(), x, cursor + 1.8, { width: labelW - 6, spacing: 1.1 });
         this.font(false, this.d.body, C.charcoal);
         const lines = row.lines.length ? row.lines : [""];
         lines.forEach((line, lineIndex) => {
           this.put(line, x + labelW, cursor + lineIndex * this.d.lead, { width: valueW });
         });
-        cursor += Math.max(1, lines.length) * this.d.lead + 2;
+        cursor += Math.max(1, lines.length) * this.d.lead + 3;
       });
-      if (index > 0) {
-        this.doc.save();
-        this.doc
-          .moveTo(x - gutter / 2, top + pad)
-          .lineTo(x - gutter / 2, top + panelH - pad)
-          .strokeColor(C.line)
-          .lineWidth(0.6)
-          .stroke();
-        this.doc.restore();
-      }
     });
-    this.y = top + panelH;
+    this.y = top + height;
   }
 
   private summary() {
@@ -352,54 +348,42 @@ class DocumentRenderer {
     });
   }
 
-  private tagGroup(label: string, tags: string[]) {
-    const labelW = 86;
-    const startX = MX + labelW;
+  private tagFlow(tags: string[]) {
     const { tagH, tagGap } = this.d;
-    let x = startX;
+    let x = MX;
     this.need(tagH);
     let rowY = this.y;
-    this.font(true, 7.5, C.muted);
-    this.put(label.toUpperCase(), MX, rowY + (tagH - 7.5) / 2 + 0.5, { width: labelW - 8, spacing: 0.8 });
     for (const tag of tags) {
       this.font(false, 8, C.charcoal);
-      const w = this.doc.widthOfString(tag) + 18;
-      if (x + w > MX + CW && x > startX) {
-        x = startX;
+      const w = this.doc.widthOfString(tag, { characterSpacing: 0.3 }) + 28;
+      if (x + w > MX + CW && x > MX) {
+        x = MX;
         this.y = rowY + tagH + tagGap;
         this.need(tagH);
         rowY = this.y;
       }
       this.doc.save();
-      this.doc.roundedRect(x, rowY, w, tagH, tagH / 2).fillAndStroke(C.warm, C.tagBorder);
+      this.doc.roundedRect(x, rowY, w, tagH, tagH / 2).fill(C.warm);
       this.doc.restore();
       this.font(false, 8, C.charcoal);
-      this.put(tag, x, rowY + (tagH - 8) / 2 + 0.6, { width: w, align: "center" });
-      x += w + tagGap + 1;
+      this.put(tag, x, rowY + (tagH - 8) / 2 + 0.7, { width: w, align: "center", spacing: 0.3 });
+      x += w + tagGap + 2;
     }
-    this.y = rowY + tagH + tagGap + 2;
+    this.y = rowY + tagH;
   }
 
-  private tagsSection() {
+  private tagsSections() {
     const groups = this.m.tags
       .map((group) => ({ ...group, tags: parseTags(group.raw) }))
       .filter((group) => group.tags === null || group.tags.length);
-    if (!groups.length) return;
-
-    this.section("Deliverables & features", this.d.tagH + 4);
     for (const group of groups) {
+      this.section(group.label, this.d.tagH);
       if (group.tags === null) {
-        this.font(true, 7.5, C.muted);
-        this.need(this.d.lead * 2);
-        this.put(group.label.toUpperCase(), MX, this.y, { spacing: 0.8 });
-        this.y += 11;
         this.paragraph(this.bodyLines(pdfText(group.raw), CW), MX, CW);
-        this.y += 3;
       } else {
-        this.tagGroup(group.label, group.tags);
+        this.tagFlow(group.tags);
       }
     }
-    this.y -= 2;
   }
 
   private pricing() {
@@ -412,8 +396,8 @@ class DocumentRenderer {
       { label: "UNIT PRICE", w: CW * 0.2, align: "right" as const },
       { label: "AMOUNT", w: CW * 0.2, align: "right" as const },
     ];
-    const headH = 20;
-    const padX = 8;
+    const headH = 22;
+    const padX = 10;
 
     const drawHead = () => {
       this.need(headH + this.d.lead + this.d.rowPad * 2);
@@ -423,17 +407,18 @@ class DocumentRenderer {
       this.font(true, 7.5, C.warm);
       let x = MX;
       for (const col of cols) {
-        this.put(col.label, x + (col.align === "left" ? padX : 0), this.y + 6.5, {
+        this.put(col.label, x + (col.align === "left" ? padX : 0), this.y + 7.5, {
           width: col.w - padX,
           align: col.align,
-          spacing: 0.8,
+          spacing: 0.9,
         });
         x += col.w;
       }
       this.y += headH;
     };
 
-    this.section(this.m.itemsTitle, headH + this.d.lead + this.d.rowPad * 2);
+    if (this.y > CONT_TOP + 2) this.y += this.d.gap;
+    this.need(headH + this.d.lead + this.d.rowPad * 2 + 4);
     drawHead();
 
     rows.forEach((row, index) => {
@@ -447,6 +432,11 @@ class DocumentRenderer {
         drawHead();
       }
       const top = this.y;
+      if (index % 2 === 1) {
+        this.doc.save();
+        this.doc.rect(MX, top, CW, rowH).fill(C.warm);
+        this.doc.restore();
+      }
       this.font(false, this.d.body, C.charcoal);
       lines.forEach((line, i) => {
         this.put(line, MX + padX, top + this.d.rowPad + i * this.d.lead, { width: cols[0].w - padX * 2 });
@@ -472,46 +462,38 @@ class DocumentRenderer {
   }
 
   private totalsHeight() {
-    const rowH = this.d.lead + 3.5;
-    return this.totalsRows().reduce((sum, row) => sum + (row.kind === "total" ? 28 + 6 : rowH), 0) + 6;
+    const rowH = this.d.lead + 4;
+    return this.totalsRows().reduce((sum, row) => sum + (row.kind ? 28 + 4 : rowH), 0) + 10;
   }
 
   private totals() {
     const rows = this.totalsRows();
     if (!rows.length) return;
-    const boxW = 238;
+    const boxW = 268;
     const x = MX + CW - boxW;
-    const rowH = this.d.lead + 3.5;
-    const totalH = 28;
+    const pad = 12;
+    const rowH = this.d.lead + 4;
+    const bandH = 28;
     this.need(this.totalsHeight());
-    this.y += 6;
+    this.y += 10;
 
     for (const row of rows) {
-      if (row.kind === "total") {
-        this.y += 2;
+      if (row.kind) {
         this.doc.save();
-        this.doc.roundedRect(x, this.y, boxW, totalH, 5).fill(C.maroon);
-        this.doc.rect(x, this.y + 6, 3, totalH - 12).fill(C.amber);
+        if (row.kind === "balance") {
+          this.doc.roundedRect(x, this.y, boxW, bandH, 3).fillAndStroke(C.warm, C.amber);
+        } else {
+          this.doc.roundedRect(x, this.y, boxW, bandH, 3).fill(C.warm);
+        }
         this.doc.restore();
-        this.font(true, 10.5, C.warm);
-        this.put(row.label, x + 14, this.y + 9, { width: boxW * 0.55 });
-        this.font(true, 12, C.warm);
-        this.put(row.value, x, this.y + 8.5, { width: boxW - 14, align: "right" });
-        this.y += totalH + 4;
-      } else if (row.kind === "balance") {
-        this.y += 2;
-        this.doc.save();
-        this.doc.roundedRect(x, this.y, boxW, rowH + 8, 5).fillAndStroke(C.warm, C.amber);
-        this.doc.restore();
-        this.font(true, this.d.body + 0.5, C.maroon);
-        this.put(row.label, x + 14, this.y + 5, { width: boxW * 0.55 });
-        this.put(row.value, x, this.y + 5, { width: boxW - 14, align: "right" });
-        this.y += rowH + 8 + 3;
+        this.font(true, 11.5, C.maroon);
+        this.put(row.label.toUpperCase(), x + pad + 4, this.y + 8.5, { width: boxW * 0.5, spacing: 0.5 });
+        this.put(row.value, x, this.y + 8.5, { width: boxW - pad - 4, align: "right" });
+        this.y += bandH + 4;
       } else {
-        this.font(false, this.d.body, C.muted);
-        this.put(row.label, x + 14, this.y, { width: boxW * 0.55 });
-        this.font(true, this.d.body, C.charcoal);
-        this.put(row.value, x, this.y, { width: boxW - 14, align: "right" });
+        this.font(false, this.d.body, C.charcoal);
+        this.put(row.label, x + pad + 4, this.y + 1, { width: boxW * 0.6 });
+        this.put(row.value, x, this.y + 1, { width: boxW - pad - 4, align: "right" });
         this.y += rowH;
       }
     }
@@ -526,19 +508,19 @@ class DocumentRenderer {
       { label: "REFERENCE", w: CW * 0.3, align: "left" as const },
       { label: "AMOUNT", w: CW * 0.25, align: "right" as const },
     ];
-    const headH = 17;
-    const padX = 8;
+    const headH = 18;
+    const padX = 10;
     const rowH = this.d.lead + this.d.rowPad;
 
     const drawHead = () => {
       this.need(headH + rowH);
       this.doc.save();
-      this.doc.roundedRect(MX, this.y, CW, headH, 4).fillAndStroke(C.warm, C.line);
+      this.doc.roundedRect(MX, this.y, CW, headH, 4).fill(C.warm);
       this.doc.restore();
       this.font(true, 7, C.maroon);
       let x = MX;
       for (const col of cols) {
-        this.put(col.label, x + padX, this.y + 5.5, { width: col.w - padX * 2, align: col.align, spacing: 0.8 });
+        this.put(col.label, x + padX, this.y + 6, { width: col.w - padX * 2, align: col.align, spacing: 0.9 });
         x += col.w;
       }
       this.y += headH;
@@ -581,23 +563,17 @@ class DocumentRenderer {
       .filter((card) => card.body);
     if (!cards.length) return;
 
-    const gutter = 26;
+    const gutter = 28;
     const half = (CW - gutter) / 2;
-    const titleH = 14;
-    const firstWidth = cards.length === 1 ? CW : half;
-    const firstRow = cards.slice(0, 2).map((card) => this.bodyLines(card.body, firstWidth).length);
-    const firstRowH = titleH + Math.max(...firstRow) * this.d.lead;
-    this.section(this.m.detailsTitle, firstRowH <= LIMIT - CONT_TOP ? firstRowH : titleH + this.d.lead * 3);
+    const titleH = this.d.head;
 
     for (let i = 0; i < cards.length; i += 2) {
       const pair = cards.slice(i, i + 2);
       const width = pair.length === 1 ? CW : half;
       let rest = pair.map((card) => ({ title: card.title, lines: this.bodyLines(card.body, width) }));
       let first = true;
-      if (i > 0) {
-        this.y += 7;
-        if (this.y < LIMIT) this.rule(this.y - 4);
-      }
+      this.y += this.d.gap - (i === 0 ? 0 : 4);
+      if (this.y < CONT_TOP + 4) this.y = CONT_TOP;
       while (rest.some((card) => card.lines.length)) {
         const tallest = Math.max(...rest.map((card) => card.lines.length));
         const head = first ? titleH : 0;
@@ -618,10 +594,7 @@ class DocumentRenderer {
         const top = this.y;
         rest.forEach((card, index) => {
           const x = MX + index * (half + gutter);
-          if (first) {
-            this.font(true, 8, C.maroon);
-            this.put(card.title.toUpperCase(), x, top, { width: width, spacing: 0.9 });
-          }
+          if (first) this.heading(card.title, x, top);
           this.font(false, this.d.body, C.charcoal);
           card.lines.slice(0, take).forEach((line, lineIndex) => {
             if (line) this.put(line, x, top + head + lineIndex * this.d.lead, { width });
@@ -635,34 +608,84 @@ class DocumentRenderer {
     }
   }
 
+  /** Short acceptance or status line in a warm bar. */
   private closing() {
     const text = pdfText(this.m.closing);
     if (!text) return;
-    this.font(false, Math.min(this.d.body, 8) - 0.5, C.muted);
-    const lines = this.wrap(text, CW);
-    const lead = this.d.lead - 1.5;
-    this.need(lines.length * lead + 14);
-    this.y += 8;
-    this.rule(this.y - 4);
-    this.font(false, Math.min(this.d.body, 8) - 0.5, C.muted);
-    lines.forEach((line) => {
-      this.put(line, MX, this.y, { width: CW });
-      this.y += lead;
+    const size = Math.min(this.d.body, 8);
+    this.font(false, size, C.muted);
+    const lines = this.wrap(text, CW - 28);
+    const lead = size + 3.5;
+    const h = lines.length * lead + 12;
+    this.need(h + this.d.gap);
+    this.y += this.d.gap;
+    this.doc.save();
+    this.doc.roundedRect(MX, this.y, CW, h, 5).fill(C.warm);
+    this.doc.restore();
+    this.font(false, size, C.muted);
+    lines.forEach((line, i) => {
+      this.put(line, MX + 14, this.y + 6.5 + i * lead, { width: CW - 28, align: "center" });
     });
+    this.y += h;
+  }
+
+  private iconGlobe(x: number, y: number) {
+    this.doc.save();
+    this.doc.strokeColor(C.maroon).lineWidth(0.8);
+    this.doc.circle(x + 5, y + 5, 4.6).stroke();
+    this.doc.ellipse(x + 5, y + 5, 2, 4.6).stroke();
+    this.doc.moveTo(x + 0.4, y + 5).lineTo(x + 9.6, y + 5).stroke();
+    this.doc.restore();
+  }
+
+  private iconMail(x: number, y: number) {
+    this.doc.save();
+    this.doc.strokeColor(C.maroon).lineWidth(0.8);
+    this.doc.roundedRect(x, y + 1.5, 10, 7.5, 1).stroke();
+    this.doc.moveTo(x + 0.4, y + 2).lineTo(x + 5, y + 6).lineTo(x + 9.6, y + 2).stroke();
+    this.doc.restore();
+  }
+
+  private iconPhone(x: number, y: number) {
+    this.doc.save();
+    this.doc.strokeColor(C.maroon).lineWidth(0.8);
+    this.doc.roundedRect(x + 2.2, y, 5.6, 10, 1.2).stroke();
+    this.doc.moveTo(x + 4, y + 8.2).lineTo(x + 6, y + 8.2).stroke();
+    this.doc.restore();
   }
 
   private footers() {
     const range = this.doc.bufferedPageRange();
+    const items = [
+      { icon: (x: number, y: number) => this.iconGlobe(x, y), text: pdfWebsiteLabel() },
+      { icon: (x: number, y: number) => this.iconMail(x, y), text: STUDIO_EMAIL },
+      { icon: (x: number, y: number) => this.iconPhone(x, y), text: STUDIO_PHONE },
+    ];
     for (let i = 0; i < range.count; i += 1) {
       this.doc.switchToPage(range.start + i);
-      this.rule(FOOT_LINE, C.line, 0.6);
-      this.font(false, 7.5, C.muted);
-      this.put(`${pdfWebsiteLabel()}   ·   ${STUDIO_EMAIL}   ·   ${STUDIO_PHONE}`, MX, FOOT_LINE + 8, {
-        width: CW * 0.75,
-      });
-      this.put(`Page ${i + 1} of ${range.count}`, MX, FOOT_LINE + 8, { width: CW, align: "right" });
+      this.rule(FOOT_LINE, C.maroon, 0.8);
+      const textY = FOOT_LINE + 11;
+      let x = MX;
+      for (const item of items) {
+        item.icon(x, textY - 1.5);
+        this.font(false, 8, C.charcoal);
+        this.put(item.text, x + 16, textY);
+        x += 16 + this.doc.widthOfString(item.text) + 26;
+      }
+      const pageLabel = `Page ${i + 1} of ${range.count}`;
+      this.font(false, 8, C.charcoal);
+      const pageW = this.doc.widthOfString(pageLabel);
+      this.put(pageLabel, MX + CW - pageW, textY);
+      this.doc.save();
+      this.doc
+        .moveTo(MX + CW - pageW - 14, textY - 3)
+        .lineTo(MX + CW - pageW - 14, textY + 10)
+        .strokeColor(C.maroon)
+        .lineWidth(0.9)
+        .stroke();
+      this.doc.restore();
       this.font(false, 6.5, C.faint);
-      this.put(this.m.footerNote, MX, FOOT_LINE + 21, { width: CW, align: "center" });
+      this.put(this.m.footerNote, MX, FOOT_LINE + 27, { width: CW, align: "center" });
     }
   }
 
@@ -670,7 +693,7 @@ class DocumentRenderer {
     this.header();
     this.details();
     this.summary();
-    this.tagsSection();
+    this.tagsSections();
     this.pricing();
     this.totals();
     this.payments();
@@ -686,11 +709,11 @@ class DocumentRenderer {
 }
 
 export async function renderDocumentPdf(model: DocumentLayoutModel): Promise<Buffer> {
-  let fallback: Buffer | null = null;
+  let best: { buffer: Buffer; pages: number } | null = null;
   for (const density of DENSITIES) {
-    const { buffer, pages } = await new DocumentRenderer(model, density).render();
-    if (pages === 1) return buffer;
-    fallback ??= buffer;
+    const result = await new DocumentRenderer(model, density).render();
+    if (result.pages === 1) return result.buffer;
+    if (!best || result.pages < best.pages) best = result;
   }
-  return fallback as Buffer;
+  return (best as { buffer: Buffer }).buffer;
 }

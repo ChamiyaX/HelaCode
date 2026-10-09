@@ -92,7 +92,7 @@ export async function buildInvoicePdf(invoice: InvoiceRecord): Promise<Buffer> {
     title: `${invoice.number} · HelaCode Invoice`,
     subject: `Invoice for ${pdfText(invoice.clientName) || "client"}`,
     number: invoice.number,
-    meta: [issued ? `Issued ${issued}` : "", due ? `Due ${due}` : ""],
+    meta: [issued ? `Date: ${issued}` : "", due ? `Due: ${due}` : ""],
     status: label,
     panels: [
       {
@@ -117,11 +117,9 @@ export async function buildInvoicePdf(invoice: InvoiceRecord): Promise<Buffer> {
     summaryTitle: "Invoice summary",
     summary: detailsAreLong ? [details] : [],
     tags: [],
-    itemsTitle: "Invoice items",
     items,
     totals,
     payments,
-    detailsTitle: "Payment instructions & terms",
     details: [
       { title: "Payment instructions", body: instructions },
       { title: "Payment terms", body: invoice.paymentTerms },

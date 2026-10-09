@@ -130,14 +130,14 @@ export async function buildQuotationPdf(quote: QuotationPdfInput): Promise<Buffe
     subject: `Official quotation for ${pdfText(quote.projectName) || "project"}`,
     number: quote.number,
     meta: [
-      issued ? `Issued ${issued}` : "",
-      validUntil ? `Valid until ${validUntil}` : "",
-      quote.version && quote.version > 1 ? `Version ${quote.version}` : "",
+      issued ? `Date: ${issued}` : "",
+      validUntil ? `Valid until: ${validUntil}` : "",
+      quote.version && quote.version > 1 ? `Version: ${quote.version}` : "",
     ],
     status: statusLabel(String(quote.status)),
     panels: [
       {
-        title: "Prepared for",
+        title: "Client",
         fields: pdfFields([
           ["Name", quote.clientName],
           ["Company", quote.clientBusiness],
@@ -156,16 +156,14 @@ export async function buildQuotationPdf(quote: QuotationPdfInput): Promise<Buffe
     summaryTitle: "Project summary",
     summary: [quote.overview, quote.scopeOfWork],
     tags: [
-      { label: "Pages", raw: quote.pagesText },
+      { label: "Deliverables", raw: quote.pagesText },
       { label: "Features", raw: quote.featuresText },
     ],
-    itemsTitle: "Pricing",
     items,
     totals,
     payments: [],
-    detailsTitle: "Timeline & terms",
     details: [
-      { title: "Timeline", body: quote.timeline },
+      { title: "Project timeline", body: quote.timeline },
       { title: "Payment terms", body: quote.paymentTerms },
       { title: "Revision policy", body: quote.revisionPolicy },
       { title: "Client responsibilities", body: quote.clientResponsibilities },
