@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { isPublicAdminPath } from "@/server/cms/session";
+import { ADMIN_CLOCK_COOKIE, adminClockCookieOptions, isAdminClockValid } from "@/server/security/session-clock";
 import { getSupabaseAnonKey, getSupabaseUrl, isSupabaseConfigured } from "@/lib/supabase/env";
 
 export async function proxy(request: NextRequest) {
@@ -47,16 +48,25 @@ export async function proxy(request: NextRequest) {
     isAdmin = Boolean(data);
   }
 
-  if (isAdmin) return response;
+  const withinSessionWindow = isAdminClockValid(request.cookies.get(ADMIN_CLOCK_COOKIE)?.value);
+  if (isAdmin && withinSessionWindow) return response;
 
-  if (pathname.startsWith("/api/admin")) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (isAdmin) {
+    await supabase.auth.signOut();
   }
 
-  const login = request.nextUrl.clone();
-  login.pathname = "/admin/login";
-  login.searchParams.set("next", pathname);
-  return NextResponse.redirect(login);
+  let denied: NextResponse;
+  if (pathname.startsWith("/api/admin")) {
+    denied = NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  } else {
+    const login = request.nextUrl.clone();
+    login.pathname = "/admin/login";
+    login.searchParams.set("next", pathname);
+    denied = NextResponse.redirect(login);
+  }
+  response.cookies.getAll().forEach((cookie) => denied.cookies.set(cookie));
+  denied.cookies.set(ADMIN_CLOCK_COOKIE, "", { ...adminClockCookieOptions, maxAge: 0 });
+  return denied;
 }
 
 export const config = {

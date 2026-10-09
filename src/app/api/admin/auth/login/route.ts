@@ -4,6 +4,11 @@ import { isRateLimited } from "@/lib/rate-limit";
 import { requestClientIp } from "@/lib/security/client-ip";
 import { isServiceRoleConfigured, isSupabaseConfigured, getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/env";
 import { createServiceClient } from "@/lib/supabase/service";
+import {
+  ADMIN_CLOCK_COOKIE,
+  adminClockCookieOptions,
+  createAdminClockValue,
+} from "@/server/security/session-clock";
 
 export async function POST(request: Request) {
   const ip = requestClientIp(request);
@@ -74,7 +79,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Not authorized." }, { status: 403 });
   }
 
+  let clock: string;
+  try {
+    clock = createAdminClockValue();
+  } catch (error) {
+    console.error("[admin-login]", error instanceof Error ? error.message : error);
+    await supabase.auth.signOut();
+    return NextResponse.json({ error: "Admin sign-in is unavailable." }, { status: 503 });
+  }
+
   const response = NextResponse.json({ ok: true });
+  response.cookies.set(ADMIN_CLOCK_COOKIE, clock, adminClockCookieOptions);
   jar.forEach(({ name, value, options }) => {
     response.cookies.set(name, value, options);
   });

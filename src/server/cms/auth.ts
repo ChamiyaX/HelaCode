@@ -1,4 +1,6 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { ADMIN_CLOCK_COOKIE, isAdminClockValid } from "@/server/security/session-clock";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
@@ -8,6 +10,8 @@ export function isAdminAuthConfigured() {
 
 export async function getAdminSession() {
   if (!isSupabaseConfigured()) return null;
+  const jar = await cookies();
+  if (!isAdminClockValid(jar.get(ADMIN_CLOCK_COOKIE)?.value)) return null;
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },

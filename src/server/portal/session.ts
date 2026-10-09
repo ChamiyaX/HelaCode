@@ -1,9 +1,10 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
+import { SESSION_MAX_AGE_SEC } from "@/server/security/session-clock";
 
 export const PORTAL_COOKIE = "hc_portal";
-const MAX_AGE_SEC = 60 * 60 * 24 * 14;
+const MAX_AGE_SEC = SESSION_MAX_AGE_SEC;
 
 /**
  * Dedicated HMAC secret for portal cookies.
@@ -68,7 +69,9 @@ export function decodePortalSession(token: string | undefined | null): PortalSes
   const body = `${projectId}.${reference}.${phoneFp}.${expRaw}`;
   if (!safeEqual(signature ?? "", sign(body))) return null;
   const exp = Number(expRaw);
-  if (!Number.isFinite(exp) || exp < Math.floor(Date.now() / 1000)) return null;
+  const nowSec = Math.floor(Date.now() / 1000);
+  // Cookies minted under the old 14-day lifetime carry a far-future exp and are rejected.
+  if (!Number.isFinite(exp) || exp < nowSec || exp > nowSec + MAX_AGE_SEC + 60) return null;
   if (!projectId || !reference || !phoneFp) return null;
   if (!/^HC-[0-9]{4}-[0-9]{3,}$/.test(reference)) return null;
   return { projectId, reference, phoneFingerprint: phoneFp, exp };
