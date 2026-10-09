@@ -1,6 +1,7 @@
 import { classifyProjectPayment, planProjectInvoice } from "@/lib/invoices/project-billing";
 import { computeInvoiceTotals, resolveInvoiceStatus } from "@/lib/invoices/totals";
 import { sumPaidAmount } from "@/lib/payments/summary";
+import { formatLkr } from "@/lib/pricing/format";
 import { computeQuotationTotals } from "@/lib/quotations/types";
 import {
   displayProjectReference,
@@ -275,6 +276,9 @@ type AcceptedQuotation = {
   advanceAmount: number;
   advancePercent: number;
   paymentTerms: string;
+  items: { label: string; quantity: number; unitAmount: number }[];
+  discountAmount: number;
+  discountLabel: string;
 };
 
 /** The accepted quotation is the source of truth for what a project invoice should bill. */
@@ -285,7 +289,7 @@ async function loadAcceptedQuotation(
   const { data, error } = await supabase
     .from("quotations")
     .select(
-      "id, number, version, discount_amount, advance_percent, payment_terms, quotation_items ( label, quantity, unit_amount, sort_order )",
+      "id, number, version, discount_amount, discount_label, advance_percent, payment_terms, quotation_items ( label, quantity, unit_amount, sort_order )",
     )
     .eq("project_id", projectId)
     .eq("status", "accepted")
@@ -305,6 +309,9 @@ async function loadAcceptedQuotation(
     advanceAmount: totals.advanceAmount,
     advancePercent,
     paymentTerms: String(data.payment_terms ?? "").trim(),
+    items,
+    discountAmount: totals.discount,
+    discountLabel: String(data.discount_label ?? "").trim(),
   };
 }
 
@@ -334,6 +341,93 @@ async function invoicedForProject(supabase: Awaited<ReturnType<typeof adminClien
   }, 0);
 }
 
+const PROJECT_METHOD_TO_INVOICE: Record<string, InvoicePaymentMethod> = {
+  bank_transfer: "bank_transfer",
+  cash: "cash",
+  card: "card",
+};
+
+/**
+ * Pull payments already recorded on the project (Payments page) into this invoice, so billing a
+ * project that already has money against it shows the right paid / balance figures.
+ * Allocation is tracked by `invoice_payments.payment_reference` = project payment reference, so each
+ * project payment is only ever applied once, and a payment larger than the balance is applied in part.
+ * Payments created from an invoice ("Invoice HC-INV-… - ref …") are already allocated and skipped.
+ */
+async function allocateProjectPayments(
+  supabase: Awaited<ReturnType<typeof adminClient>>,
+  invoiceId: string,
+): Promise<number> {
+  const invoice = await loadInvoice(supabase, invoiceId);
+  if (!invoice || !invoice.projectId) return 0;
+  if (invoice.status === "cancelled" || invoice.status === "paid") return 0;
+  let remaining = Math.round((invoice.total - invoice.amountPaid) * 100) / 100;
+  if (remaining <= 0) return 0;
+
+  const { data: rows, error } = await supabase
+    .from("payments")
+    .select("id, reference, amount, payment_date, payment_method, status, note, created_at")
+    .eq("project_id", invoice.projectId)
+    .in("status", ["paid", "partial"]);
+  if (error) throw new Error(error.message);
+  const payments = ((rows ?? []) as {
+    id: string;
+    reference: string;
+    amount: number | string;
+    payment_date: string | null;
+    payment_method: string;
+    note: string | null;
+    created_at: string;
+  }[])
+    .filter((row) => !String(row.note ?? "").startsWith("Invoice HC-INV-"))
+    .sort((a, b) => a.created_at.localeCompare(b.created_at));
+  if (!payments.length) return 0;
+
+  const { data: used, error: usedError } = await supabase
+    .from("invoice_payments")
+    .select("payment_reference, amount")
+    .in("payment_reference", payments.map((row) => row.reference));
+  if (usedError) throw new Error(usedError.message);
+  const allocated = new Map<string, number>();
+  for (const row of used ?? []) {
+    const key = String(row.payment_reference);
+    allocated.set(key, (allocated.get(key) ?? 0) + Number(row.amount));
+  }
+
+  let applied = 0;
+  for (const payment of payments) {
+    if (remaining <= 0) break;
+    const free = Math.round((Number(payment.amount) - (allocated.get(payment.reference) ?? 0)) * 100) / 100;
+    if (free <= 0) continue;
+    const amount = Math.min(free, remaining);
+    const { error: insertError } = await supabase.from("invoice_payments").insert({
+      invoice_id: invoiceId,
+      amount,
+      payment_date: payment.payment_date || todayColombo(),
+      payment_method: PROJECT_METHOD_TO_INVOICE[payment.payment_method] ?? "other",
+      payment_reference: payment.reference,
+      notes: `Applied from project payment ${payment.reference}.`,
+    });
+    if (insertError) throw new Error(insertError.message);
+    const note = String(payment.note ?? "");
+    if (!note.includes(`Invoice ${invoice.number}`)) {
+      await supabase
+        .from("payments")
+        .update({ note: [note, `Applied to Invoice ${invoice.number}`].filter(Boolean).join(" - ").slice(0, 500) })
+        .eq("id", payment.id);
+    }
+    remaining = Math.round((remaining - amount) * 100) / 100;
+    applied = Math.round((applied + amount) * 100) / 100;
+  }
+  if (applied > 0) {
+    await refreshInvoiceStatus(supabase, invoiceId);
+    await writeEvent(supabase, invoiceId, "payment", `Applied Rs. ${applied.toLocaleString("en-LK")} already paid on the project.`, {
+      amount: applied,
+    });
+  }
+  return applied;
+}
+
 export async function createProjectInvoice(projectId: string) {
   const options = await listInvoiceOptions();
   const project = options.projects.find((item) => item.id === projectId);
@@ -342,23 +436,38 @@ export async function createProjectInvoice(projectId: string) {
 
   const quote = await loadAcceptedQuotation(supabase, project.id);
   const baseLabel = project.projectName || "Project services";
-  let label = baseLabel;
-  let amount = 0;
+  let lines: { label: string; quantity: number; unitAmount: number }[] = [
+    { label: baseLabel, quantity: 1, unitAmount: 0 },
+  ];
+  let discountAmount = 0;
   let notes = "";
   let paymentTerms = "Payment is due by the date on this invoice.";
   if (quote) {
+    const invoicedBefore = await invoicedForProject(supabase, project.id);
     const plan = planProjectInvoice({
       quoteTotal: quote.total,
       advanceAmount: quote.advanceAmount,
-      invoicedBefore: await invoicedForProject(supabase, project.id),
+      invoicedBefore,
     });
-    amount = plan.amount;
-    label =
-      plan.kind === "advance"
-        ? `${baseLabel} - Advance payment (${quote.advancePercent}%)`
-        : `${baseLabel} - Balance payment`;
-    notes = `Billed against accepted quotation ${quote.number}.`;
-    if (quote.paymentTerms) paymentTerms = quote.paymentTerms;
+    if (plan.amount <= 0) {
+      throw new Error("This project is already invoiced in full. Record payments on its existing invoice, or create a custom invoice for extra work.");
+    }
+    if (invoicedBefore <= 0.005) {
+      // First invoice: show the whole quotation (pages, domain, SEO, hosting...) so the client sees the full cost.
+      lines = quote.items.length ? quote.items : lines;
+      discountAmount = quote.discountAmount;
+      notes = `Billed against accepted quotation ${quote.number}. Full project cost shown; payments are recorded against this invoice.`;
+      const balance = Math.max(0, Math.round((quote.total - quote.advanceAmount) * 100) / 100);
+      const schedule =
+        quote.advanceAmount > 0 && balance > 0
+          ? `Payment schedule: advance (${quote.advancePercent}%) ${formatLkr(quote.advanceAmount)} to start work, balance ${formatLkr(balance)} before handover.`
+          : "";
+      paymentTerms = [schedule, quote.paymentTerms].filter(Boolean).join(" ") || paymentTerms;
+    } else {
+      lines = [{ label: `${baseLabel} - Balance payment`, quantity: 1, unitAmount: plan.amount }];
+      notes = `Billed against accepted quotation ${quote.number}.`;
+      if (quote.paymentTerms) paymentTerms = quote.paymentTerms;
+    }
   }
 
   const { data, error } = await supabase
@@ -378,17 +487,21 @@ export async function createProjectInvoice(projectId: string) {
       invoice_date: todayColombo(),
       notes,
       payment_terms: paymentTerms,
+      discount_amount: discountAmount,
     })
     .select("id")
     .single();
   if (error || !data) throw new Error(error?.message || "Could not create the invoice.");
-  await supabase.from("invoice_items").insert({
-    invoice_id: data.id,
-    label,
-    quantity: 1,
-    unit_amount: amount,
-    sort_order: 0,
-  });
+  await supabase.from("invoice_items").insert(
+    lines.map((line, index) => ({
+      invoice_id: data.id,
+      label: line.label.slice(0, 180) || "Project services",
+      quantity: line.quantity > 0 ? line.quantity : 1,
+      unit_amount: Math.max(0, line.unitAmount),
+      sort_order: index,
+    })),
+  );
+  await allocateProjectPayments(supabase, data.id as string);
   const created = await loadInvoice(supabase, data.id as string);
   if (!created) throw new Error("Could not load the invoice.");
   return created;
@@ -434,6 +547,7 @@ export async function createCustomInvoice(input: InvoiceDraftInput) {
     .single();
   if (error || !data) throw new Error(error?.message || "Could not create the invoice.");
   await replaceItems(supabase, data.id as string, items);
+  await allocateProjectPayments(supabase, data.id as string);
   const created = await loadInvoice(supabase, data.id as string);
   if (!created) throw new Error("Could not load the invoice.");
   return created;
@@ -469,6 +583,7 @@ export async function updateDraftInvoice(id: string, input: InvoiceDraftInput) {
     .eq("status", "draft");
   if (error) throw new Error(error.message);
   await replaceItems(supabase, id, items);
+  await allocateProjectPayments(supabase, id);
   const updated = await loadInvoice(supabase, id);
   if (!updated) throw new Error("Could not load the invoice.");
   return updated;
@@ -483,12 +598,14 @@ export async function issueInvoice(id: string) {
     throw new Error("The invoice total is Rs. 0. Enter the amount to bill before issuing.");
   }
   const supabase = await adminClient();
+  await allocateProjectPayments(supabase, id);
+  const current = (await loadInvoice(supabase, id)) ?? existing;
   const next = resolveInvoiceStatus({
     stored: "issued",
-    dueDate: existing.dueDate,
-    total: existing.total,
-    amountPaid: 0,
-    paymentCount: 0,
+    dueDate: current.dueDate,
+    total: current.total,
+    amountPaid: current.amountPaid,
+    paymentCount: current.payments.length,
   });
   const { error } = await supabase
     .from("invoices")
@@ -728,6 +845,15 @@ async function findLinkedProjectPayments(
   return (data ?? []) as { id: string; amount: number | string; payment_date: string | null; reference: string; note: string }[];
 }
 
+function stripInvoiceTag(note: string, number: string) {
+  return note
+    .replace(`Applied to Invoice ${number}`, "")
+    .replace(`Invoice ${number}`, "")
+    .replace(/^\s*-\s*|\s*-\s*$/g, "")
+    .replace(/\s+-\s+-\s+/g, " - ")
+    .trim();
+}
+
 export async function deleteInvoice(id: string) {
   const existing = await getAdminInvoice(id);
   if (!existing) throw new Error("Invoice not found.");
@@ -735,10 +861,14 @@ export async function deleteInvoice(id: string) {
   let removedProjectPayments = 0;
   if (existing.projectId) {
     const linked = await findLinkedProjectPayments(supabase, existing.projectId, existing.number);
-    if (linked.length) {
-      const { error } = await supabase.from("payments").delete().in("id", linked.map((row) => row.id));
+    const fromInvoice = linked.filter((row) => row.note.startsWith(`Invoice ${existing.number}`));
+    if (fromInvoice.length) {
+      const { error } = await supabase.from("payments").delete().in("id", fromInvoice.map((row) => row.id));
       if (error) throw new Error(error.message);
-      removedProjectPayments = linked.length;
+      removedProjectPayments = fromInvoice.length;
+    }
+    for (const row of linked.filter((item) => !item.note.startsWith(`Invoice ${existing.number}`))) {
+      await supabase.from("payments").update({ note: stripInvoiceTag(row.note, existing.number) }).eq("id", row.id);
     }
   }
   const { error } = await supabase.from("invoices").delete().eq("id", id);
@@ -764,14 +894,20 @@ export async function deleteInvoicePayment(invoiceId: string, paymentId: string)
 
   if (existing.projectId) {
     const linked = await findLinkedProjectPayments(supabase, existing.projectId, existing.number);
-    const match = linked.find(
-      (row) =>
-        Math.abs(Number(row.amount) - payment.amount) < 0.005 &&
-        (!row.payment_date || row.payment_date.slice(0, 10) === payment.paymentDate.slice(0, 10)),
-    );
-    if (match) {
-      const { error } = await supabase.from("payments").delete().eq("id", match.id);
-      if (error) throw new Error(error.message);
+    const applied = linked.find((row) => payment.paymentReference && row.reference === payment.paymentReference);
+    if (applied) {
+      await supabase.from("payments").update({ note: stripInvoiceTag(applied.note, existing.number) }).eq("id", applied.id);
+    } else {
+      const match = linked.find(
+        (row) =>
+          row.note.startsWith(`Invoice ${existing.number}`) &&
+          Math.abs(Number(row.amount) - payment.amount) < 0.005 &&
+          (!row.payment_date || row.payment_date.slice(0, 10) === payment.paymentDate.slice(0, 10)),
+      );
+      if (match) {
+        const { error } = await supabase.from("payments").delete().eq("id", match.id);
+        if (error) throw new Error(error.message);
+      }
     }
   }
   const { error } = await supabase.from("invoice_payments").delete().eq("id", paymentId).eq("invoice_id", invoiceId);
@@ -794,37 +930,59 @@ export async function deleteInvoicePayment(invoiceId: string, paymentId: string)
   return updated;
 }
 
-/** When a project payment tagged with an invoice number is deleted, take the matching amount off that invoice too. */
+/** When a project payment is deleted, take what was applied from it off every invoice it was applied to. */
 export async function removeInvoicePaymentForProjectPayment(input: {
   note: string;
   amount: number;
   paymentDate: string | null;
   reference: string;
 }) {
-  const number = /Invoice (HC-INV-\d{4}-\d{3,})/.exec(input.note)?.[1];
-  if (!number) return;
   const supabase = await adminClient();
-  const { data: invoice } = await supabase.from("invoices").select("id").eq("number", number).maybeSingle();
-  if (!invoice) return;
-  const invoiceId = invoice.id as string;
-  const { data: rows, error } = await supabase
+  const touched = new Set<string>();
+
+  const { data: applied, error } = await supabase
     .from("invoice_payments")
-    .select("id, amount, payment_date, payment_reference")
-    .eq("invoice_id", invoiceId);
+    .select("id, invoice_id")
+    .eq("payment_reference", input.reference);
   if (error) throw new Error(error.message);
-  const candidates = (rows ?? []).filter(
-    (row) =>
-      Math.abs(Number(row.amount) - input.amount) < 0.005 &&
-      (!input.paymentDate || String(row.payment_date).slice(0, 10) === input.paymentDate.slice(0, 10)),
-  );
-  const match = candidates.find((row) => row.payment_reference === input.reference) ?? candidates[0];
-  if (!match) return;
-  const { error: deleteError } = await supabase.from("invoice_payments").delete().eq("id", match.id);
-  if (deleteError) throw new Error(deleteError.message);
-  await refreshInvoiceStatus(supabase, invoiceId);
-  await writeEvent(supabase, invoiceId, "payment_deleted", `Deleted a payment of Rs. ${input.amount.toLocaleString("en-LK")} (removed from the project payments).`, {
-    amount: input.amount,
-  });
+  for (const row of applied ?? []) {
+    const { error: deleteError } = await supabase.from("invoice_payments").delete().eq("id", row.id);
+    if (deleteError) throw new Error(deleteError.message);
+    touched.add(String(row.invoice_id));
+  }
+
+  const number = input.note.startsWith("Invoice ") ? /^Invoice (HC-INV-\d{4}-\d{3,})/.exec(input.note)?.[1] : undefined;
+  if (number && !touched.size) {
+    const { data: invoice } = await supabase.from("invoices").select("id").eq("number", number).maybeSingle();
+    if (invoice) {
+      const { data: rows, error: rowsError } = await supabase
+        .from("invoice_payments")
+        .select("id, amount, payment_date")
+        .eq("invoice_id", invoice.id as string);
+      if (rowsError) throw new Error(rowsError.message);
+      const match = (rows ?? []).find(
+        (row) =>
+          Math.abs(Number(row.amount) - input.amount) < 0.005 &&
+          (!input.paymentDate || String(row.payment_date).slice(0, 10) === input.paymentDate.slice(0, 10)),
+      );
+      if (match) {
+        const { error: deleteError } = await supabase.from("invoice_payments").delete().eq("id", match.id);
+        if (deleteError) throw new Error(deleteError.message);
+        touched.add(invoice.id as string);
+      }
+    }
+  }
+
+  for (const invoiceId of touched) {
+    await refreshInvoiceStatus(supabase, invoiceId);
+    await writeEvent(
+      supabase,
+      invoiceId,
+      "payment_deleted",
+      `A project payment of Rs. ${input.amount.toLocaleString("en-LK")} was deleted and removed from this invoice.`,
+      { amount: input.amount },
+    );
+  }
 }
 
 export async function recordInvoicePayment(id: string, input: InvoicePaymentInput) {

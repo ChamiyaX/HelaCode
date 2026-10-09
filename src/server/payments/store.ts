@@ -297,7 +297,7 @@ export async function createPayment(input: PaymentInput): Promise<PaymentRecord>
         paymentReference: payment.reference,
       });
       if (invoiceNumber) {
-        const note = [payment.note, `Invoice ${invoiceNumber}`].filter(Boolean).join(" - ").slice(0, 500);
+        const note = [payment.note, `Applied to Invoice ${invoiceNumber}`].filter(Boolean).join(" - ").slice(0, 500);
         await supabase.from("payments").update({ note }).eq("id", payment.id);
         payment.note = note;
       }
