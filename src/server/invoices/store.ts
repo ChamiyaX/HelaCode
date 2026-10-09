@@ -627,20 +627,14 @@ async function mirrorPaymentToProject(
   });
 }
 
-export async function recordInvoicePayment(id: string, input: InvoicePaymentInput) {
-  const existing = await getAdminInvoice(id);
-  if (!existing) throw new Error("Invoice not found.");
-  if (existing.status === "draft") throw new Error("Issue the invoice before recording a payment.");
-  if (existing.status === "cancelled") throw new Error("Cancelled invoices cannot take payments.");
-  if (existing.status === "paid") throw new Error("This invoice is already paid.");
-  const amount = Math.round((Number(input.amount) || 0) * 100) / 100;
-  if (amount <= 0) throw new Error("Enter a payment amount greater than zero.");
-  if (amount > existing.balanceDue) throw new Error("Payment cannot be more than the balance due.");
-  if (!input.paymentDate) throw new Error("Enter the payment date.");
-  if (!isInvoicePaymentMethod(input.paymentMethod)) throw new Error("Choose a payment method.");
-  const supabase = await adminClient();
+async function insertInvoicePayment(
+  supabase: Awaited<ReturnType<typeof adminClient>>,
+  existing: InvoiceRecord,
+  amount: number,
+  input: InvoicePaymentInput,
+) {
   const { error } = await supabase.from("invoice_payments").insert({
-    invoice_id: id,
+    invoice_id: existing.id,
     amount,
     payment_date: input.paymentDate,
     payment_method: input.paymentMethod as InvoicePaymentMethod,
@@ -656,11 +650,66 @@ export async function recordInvoicePayment(id: string, input: InvoicePaymentInpu
     amountPaid: paid,
     paymentCount: existing.payments.length + 1,
   });
-  await supabase.from("invoices").update({ status }).eq("id", id);
-  await writeEvent(supabase, id, "payment", `Recorded a payment of Rs. ${amount.toLocaleString("en-LK")}.`, {
+  await supabase.from("invoices").update({ status }).eq("id", existing.id);
+  await writeEvent(supabase, existing.id, "payment", `Recorded a payment of Rs. ${amount.toLocaleString("en-LK")}.`, {
     amount,
     status,
   });
+}
+
+const invoiceMethodForProjectPayment: Record<string, InvoicePaymentMethod> = {
+  bank_transfer: "bank_transfer",
+  cash: "cash",
+  card: "card",
+};
+
+/**
+ * A payment recorded on the Payments page for a project that has exactly one open invoice is also
+ * applied to that invoice (up to its balance), so the invoice never shows "Rs. 0 paid" while the
+ * project shows the money received. Returns the invoice number when applied.
+ */
+export async function applyProjectPaymentToInvoice(input: {
+  projectId: string;
+  amount: number;
+  paymentDate: string;
+  paymentMethod: string;
+  paymentReference: string;
+}): Promise<string | null> {
+  const supabase = await adminClient();
+  const { data, error } = await supabase
+    .from("invoices")
+    .select(selectInvoice)
+    .eq("project_id", input.projectId)
+    .in("status", ["issued", "partially_paid", "overdue"]);
+  if (error) throw new Error(error.message);
+  const open = (data ?? []).map((row) => mapInvoice(row as unknown as InvoiceRow)).filter((invoice) => invoice.balanceDue > 0);
+  if (open.length !== 1) return null;
+  const invoice = open[0]!;
+  const amount = Math.min(Math.round(input.amount * 100) / 100, invoice.balanceDue);
+  if (amount <= 0) return null;
+  await insertInvoicePayment(supabase, invoice, amount, {
+    amount,
+    paymentDate: input.paymentDate || todayColombo(),
+    paymentMethod: invoiceMethodForProjectPayment[input.paymentMethod] ?? "other",
+    paymentReference: input.paymentReference,
+    notes: "Recorded from the project Payments page.",
+  });
+  return invoice.number;
+}
+
+export async function recordInvoicePayment(id: string, input: InvoicePaymentInput) {
+  const existing = await getAdminInvoice(id);
+  if (!existing) throw new Error("Invoice not found.");
+  if (existing.status === "draft") throw new Error("Issue the invoice before recording a payment.");
+  if (existing.status === "cancelled") throw new Error("Cancelled invoices cannot take payments.");
+  if (existing.status === "paid") throw new Error("This invoice is already paid.");
+  const amount = Math.round((Number(input.amount) || 0) * 100) / 100;
+  if (amount <= 0) throw new Error("Enter a payment amount greater than zero.");
+  if (amount > existing.balanceDue) throw new Error("Payment cannot be more than the balance due.");
+  if (!input.paymentDate) throw new Error("Enter the payment date.");
+  if (!isInvoicePaymentMethod(input.paymentMethod)) throw new Error("Choose a payment method.");
+  const supabase = await adminClient();
+  await insertInvoicePayment(supabase, existing, amount, input);
   if (existing.projectId) {
     try {
       await mirrorPaymentToProject(supabase, existing, amount, input);
