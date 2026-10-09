@@ -20,7 +20,10 @@ export const pdfColors = {
 
 const STUDIO_EMAIL = "helacode.lk@gmail.com";
 
-export function pdfWebsiteLabel() {
+const COMPUTER_GENERATED_NOTE =
+  "This is a computer-generated document. A handwritten signature is not required.";
+
+function pdfWebsiteLabel() {
   try {
     const host = new URL(siteConfig.url).host.replace(/^www\./, "");
     if (!host || host.includes("localhost") || host.endsWith(".vercel.app")) return "helacode.lk";
@@ -526,6 +529,11 @@ export class HelaPdf {
     this.place(`Page ${pageNumber} of ${pageCount}`, this.left, lineY + 10, {
       width: this.contentWidth,
       align: "right",
+    });
+    this.doc.fontSize(7);
+    this.place(COMPUTER_GENERATED_NOTE, this.left, lineY + 24, {
+      width: this.contentWidth,
+      align: "center",
     });
     this.doc.page.margins.bottom = savedBottom;
     this.doc.x = savedX;
