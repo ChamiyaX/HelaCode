@@ -38,6 +38,12 @@ export function isAdminClockValid(value: string | undefined | null, now = Date.n
   return Number.isFinite(exp) && exp > nowSec && exp <= nowSec + SESSION_MAX_AGE_SEC + 60;
 }
 
+/** Expiry as epoch milliseconds, or null when the cookie is not valid. */
+export function adminClockExpiresAt(value: string | undefined | null, now = Date.now()) {
+  if (!isAdminClockValid(value, now)) return null;
+  return Number(value!.split(".")[0]) * 1000;
+}
+
 export const adminClockCookieOptions = {
   httpOnly: true,
   sameSite: "lax" as const,

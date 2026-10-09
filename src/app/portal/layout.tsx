@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { HelaCodeLogo } from "@/components/brand/HelaCodeLogo";
+import { SessionExpiryWarning } from "@/components/security/SessionExpiryWarning";
 
 export const metadata: Metadata = {
   title: "Client Portal | HelaCode",
@@ -30,6 +31,11 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
         </div>
       </header>
       <main className="mx-auto max-w-6xl overflow-x-clip px-4 py-6 sm:px-6 sm:py-12">{children}</main>
+      <SessionExpiryWarning
+        sessionEndpoint="/api/portal/session"
+        logoutEndpoint="/api/portal/logout"
+        loginHref="/portal"
+      />
     </div>
   );
 }
