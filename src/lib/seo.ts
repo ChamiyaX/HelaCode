@@ -18,7 +18,7 @@ export function absoluteUrl(path = "/") {
 export const TITLE_SEPARATOR = " · ";
 
 /** Home page tab title: brand first, then what the site offers (kept under ~60 chars for search results). */
-export const homeTitle = `${siteConfig.name}${TITLE_SEPARATOR}Websites, Web Apps & AI Chatbots`;
+export const homeTitle = `${siteConfig.name}${TITLE_SEPARATOR}Websites, Web Apps & AI Chatbots in Sri Lanka`;
 
 export function formatTitle(title: string) {
   if (title === siteConfig.name) return homeTitle;

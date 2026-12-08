@@ -16,16 +16,16 @@ export const siteConfig = {
   personName: "Chamidu Rathnayake",
   tagline: "Websites, web apps, and AI chatbots for growing businesses.",
   description:
-    "HelaCode is Chamidu Rathnayake’s brand for building modern websites, web applications, and AI chatbots, including Helixa AI for WhatsApp customer support.",
+    "HelaCode builds fast, modern websites, web apps and AI chatbots for Sri Lankan businesses. Creator of Helixa AI, AI-powered WhatsApp customer support.",
   url: resolveSiteUrl(),
   locale: "en_LK",
   /** Helixa AI: the HelaCode WhatsApp AI customer support product. */
   aiChatbotName: "Helixa AI",
   aiChatbotUrl: "https://ai.helacode.lk",
   ogImage: "/brand/helacode-og.png?v=20260814c",
-  shareTitle: "HelaCode By CR",
+  shareTitle: "HelaCode · Websites, Web Apps & AI Chatbots",
   shareDescription:
-    "Websites, web applications, and AI chatbots — designed and built by HelaCode.",
+    "Websites, web apps and AI chatbots by Chamidu Rathnayake, Sri Lanka. Creator of Helixa AI for WhatsApp customer support.",
   logo: {
     src: "/brand/helacode-official.png",
     alt: "HelaCode",
