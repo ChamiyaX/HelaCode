@@ -20,13 +20,13 @@ export default function HomePage() {
   return (
     <main id="content" className="flex-1">
       <HomeHero />
-      <HomeAbout />
-      <HomeStats />
-      <HomeSelectedWork />
       <HomeWhatIBuild />
-      <HomeQuotation />
-      <AboutSkills />
+      <HomeSelectedWork />
+      <HomeStats />
       <HomePackages />
+      <HomeQuotation />
+      <HomeAbout />
+      <AboutSkills />
       <CtaSection
         eyebrow="Let's work together"
         title="Ready to get started?"

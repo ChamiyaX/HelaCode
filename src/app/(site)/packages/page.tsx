@@ -5,7 +5,7 @@ import { CtaSection } from "@/components/ui/CtaSection";
 import { createMetadata } from "@/lib/seo";
 
 export const metadata = createMetadata({
-  title: "Packages",
+  title: "Packages & Pricing",
   description:
     "Compare HelaCode website packages — Starter, Professional, Premium, and Custom — and request the one that fits.",
   path: "/packages",

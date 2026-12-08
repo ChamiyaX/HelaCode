@@ -17,7 +17,7 @@ export async function HomeSelectedWork() {
           <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
             <div className="max-w-2xl space-y-4 overflow-visible">
               <p className="font-mono text-[0.68rem] uppercase tracking-[0.28em] text-cyan">
-                My Works
+                Selected Work
               </p>
               <Heading as="h2" size="xl" className="overflow-visible">
                 A selection of websites and digital projects I’ve built.

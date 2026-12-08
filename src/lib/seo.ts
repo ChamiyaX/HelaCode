@@ -14,12 +14,15 @@ export function absoluteUrl(path = "/") {
   return new URL(normalized, siteConfig.url).toString();
 }
 
-export function formatTitle(title: string) {
-  if (title === siteConfig.name) {
-    return `${siteConfig.name} · ${siteConfig.tagline}`;
-  }
+/** Separator used in every browser tab title, e.g. "Services · HelaCode". */
+export const TITLE_SEPARATOR = " · ";
 
-  return `${title} · ${siteConfig.name}`;
+/** Home page tab title: brand first, then what the site offers (kept under ~60 chars for search results). */
+export const homeTitle = `${siteConfig.name}${TITLE_SEPARATOR}Web Design & Development by ${siteConfig.personName}`;
+
+export function formatTitle(title: string) {
+  if (title === siteConfig.name) return homeTitle;
+  return `${title}${TITLE_SEPARATOR}${siteConfig.name}`;
 }
 
 export function createMetadata({
@@ -33,6 +36,9 @@ export function createMetadata({
   const fullTitle = formatTitle(title);
   const imageUrl = image.startsWith("http") ? image : absoluteUrl(image);
   const isRoot = path === "/";
+  // Home keeps the brand share card; every other page shares its own title and summary.
+  const shareTitle = isRoot ? siteConfig.shareTitle : fullTitle;
+  const shareDescription = isRoot ? siteConfig.shareDescription : description;
 
   return {
     title: isRoot ? { absolute: fullTitle } : title,
@@ -41,8 +47,8 @@ export function createMetadata({
       canonical: url,
     },
     openGraph: {
-      title: siteConfig.shareTitle,
-      description: siteConfig.shareDescription,
+      title: shareTitle,
+      description: shareDescription,
       url,
       siteName: siteConfig.name,
       locale: siteConfig.locale,
@@ -50,7 +56,7 @@ export function createMetadata({
       images: [
         {
           url: imageUrl,
-          alt: siteConfig.shareTitle,
+          alt: shareTitle,
           width: 687,
           height: 687,
           type: "image/png",
@@ -59,8 +65,8 @@ export function createMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: siteConfig.shareTitle,
-      description: siteConfig.shareDescription,
+      title: shareTitle,
+      description: shareDescription,
       images: [imageUrl],
     },
     robots: noIndex
@@ -79,8 +85,8 @@ export const rootMetadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   applicationName: siteConfig.name,
   title: {
-    default: formatTitle(siteConfig.name),
-    template: `%s · ${siteConfig.name}`,
+    default: homeTitle,
+    template: `%s${TITLE_SEPARATOR}${siteConfig.name}`,
   },
   description: siteConfig.description,
   keywords: [

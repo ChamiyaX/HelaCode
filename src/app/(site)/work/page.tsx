@@ -5,7 +5,7 @@ import { CtaSection } from "@/components/ui/CtaSection";
 import { createMetadata } from "@/lib/seo";
 
 export const metadata = createMetadata({
-  title: "My Works",
+  title: "Work",
   description:
     "A selection of websites and digital projects by Chamidu Rathnayake.",
   path: "/work",

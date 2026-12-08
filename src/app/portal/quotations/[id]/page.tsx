@@ -6,6 +6,8 @@ import { Heading } from "@/components/ui/Typography";
 import { requirePortalAuth } from "@/server/portal/auth";
 import { markQuotationViewed } from "@/server/quotations/store";
 
+export const metadata = { title: "Quotation" };
+
 type Ctx = { params: Promise<{ id: string }> };
 
 export default async function PortalQuotationPage({ params }: Ctx) {

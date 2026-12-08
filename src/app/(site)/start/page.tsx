@@ -4,7 +4,7 @@ import { Heading } from "@/components/ui/Typography";
 import { createMetadata } from "@/lib/seo";
 
 export const metadata = createMetadata({
-  title: "Start a project",
+  title: "Start a Project",
   description:
     "A guided project brief for HelaCode. Answer a few steps and only the questions that match the website you want.",
   path: "/start",

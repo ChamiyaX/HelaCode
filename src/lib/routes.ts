@@ -1,30 +1,30 @@
+/**
+ * Site order follows a visitor's journey: what is offered (Services),
+ * what it costs (Packages), proof (Work), who is behind it (About),
+ * then how to get in touch (Contact).
+ */
 export const publicRoutes = [
   { href: "/", label: "Home" },
-  { href: "/about", label: "About" },
-  { href: "/work", label: "Work" },
   { href: "/services", label: "Services" },
   { href: "/packages", label: "Packages" },
+  { href: "/work", label: "Work" },
+  { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
 ] as const;
 
+/** "Start a project" is the header CTA button, so it is not repeated here. */
 export const primaryNav = [
-  { href: "/", label: "Home" },
-  { href: "/about", label: "About" },
-  { href: "/work", label: "Work" },
-  { href: "/services", label: "Services" },
-  { href: "/packages", label: "Packages" },
-  { href: "/start", label: "Start" },
-  { href: "/contact", label: "Contact" },
+  ...publicRoutes,
   { href: "/portal", label: "Client Portal" },
 ] as const;
 
 export const footerNav = [
-  { href: "/about", label: "About" },
-  { href: "/work", label: "Work" },
   { href: "/services", label: "Services" },
   { href: "/packages", label: "Packages" },
-  { href: "/start", label: "Start a project" },
+  { href: "/work", label: "Work" },
+  { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
+  { href: "/start", label: "Start a project" },
   { href: "/portal", label: "Client Portal" },
 ] as const;
 

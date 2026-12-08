@@ -6,6 +6,8 @@ import { stageGuide } from "@/lib/projects/stage-guide";
 import { isManagedProjectStatus } from "@/lib/projects/statuses";
 import { loadPortalPageData } from "@/server/portal/page-data";
 
+export const metadata = { title: "Dashboard" };
+
 export default async function PortalDashboardPage() {
   const { data, actions, happening, needToDo } = await loadPortalPageData();
   const latestQuote = data.quotations[0];

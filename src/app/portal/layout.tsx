@@ -4,7 +4,10 @@ import { HelaCodeLogo } from "@/components/brand/HelaCodeLogo";
 import { SessionExpiryWarning } from "@/components/security/SessionExpiryWarning";
 
 export const metadata: Metadata = {
-  title: "Client Portal | HelaCode",
+  title: {
+    absolute: "Client Portal · HelaCode",
+    template: "%s · Client Portal · HelaCode",
+  },
   robots: { index: false, follow: false },
 };
 
