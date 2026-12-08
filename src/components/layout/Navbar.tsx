@@ -21,6 +21,19 @@ export function Navbar() {
     setOpen(false);
   }
 
+  // Fully transparent over the top of the page; once scrolled, a see-through
+  // tint of the page colour with blur, so the bar always matches the page under it.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 8);
+    const frame = requestAnimationFrame(update);
+    window.addEventListener("scroll", update, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", update);
+    };
+  }, []);
+
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
     return () => {
@@ -38,7 +51,17 @@ export function Navbar() {
   }, [open]);
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.06] bg-obsidian/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+    <header
+      className={cn(
+        "fixed inset-x-0 top-0 z-50 border-b pt-[env(safe-area-inset-top)]",
+        "transition-[background-color,border-color,backdrop-filter] duration-300 ease-out motion-reduce:transition-none",
+        open
+          ? "border-white/[0.06] bg-obsidian"
+          : scrolled
+            ? "border-white/[0.05] bg-obsidian/55 backdrop-blur-xl backdrop-saturate-150"
+            : "border-transparent bg-transparent",
+      )}
+    >
       <Container className="grid h-14 grid-cols-[1fr_auto] items-center gap-3 sm:h-16 lg:grid-cols-[1fr_auto_1fr] lg:gap-6">
         <NavbarBrand className="shrink-0 justify-self-start" />
 
