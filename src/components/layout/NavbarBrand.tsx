@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { HelaCodeLogo } from "@/components/brand/HelaCodeLogo";
 import { useFirstLoad } from "@/components/providers/FirstLoad";
@@ -14,8 +15,45 @@ type NavbarBrandProps = {
   staticMark?: boolean;
 };
 
+/**
+ * On the home page the hero already shows the big logo, so the navbar brand
+ * stays hidden until that logo scrolls up under the navbar, then fades in.
+ * Every other page shows the brand straight away.
+ */
+function useHeroLogoHidden() {
+  const pathname = usePathname();
+  const onHome = pathname === "/";
+  const [heroVisible, setHeroVisible] = useState(onHome);
+  const [trackedPath, setTrackedPath] = useState(pathname);
+
+  if (trackedPath !== pathname) {
+    setTrackedPath(pathname);
+    setHeroVisible(onHome);
+  }
+
+  useEffect(() => {
+    if (!onHome) return undefined;
+    const target = document.querySelector("[data-hero-logo]");
+    if (!target || typeof IntersectionObserver === "undefined") {
+      // No hero logo to track: show the brand on the next frame.
+      const frame = requestAnimationFrame(() => setHeroVisible(false));
+      return () => cancelAnimationFrame(frame);
+    }
+    // Top margin = navbar height, so the brand appears as the hero logo slides under the bar.
+    const observer = new IntersectionObserver(
+      ([entry]) => setHeroVisible(Boolean(entry?.isIntersecting)),
+      { rootMargin: "-64px 0px 0px 0px", threshold: 0 },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [onHome, pathname]);
+
+  return onHome && heroVisible;
+}
+
 export function NavbarBrand({ className, staticMark = false }: NavbarBrandProps) {
   const reduceMotion = useReducedMotion();
+  const hidden = useHeroLogoHidden();
   const { finished } = useFirstLoad();
   const [play, setPlay] = useState(staticMark);
 
@@ -29,8 +67,12 @@ export function NavbarBrand({ className, staticMark = false }: NavbarBrandProps)
     <Link
       href="/"
       aria-label="HelaCode home"
+      aria-hidden={hidden || undefined}
+      tabIndex={hidden ? -1 : undefined}
       className={cn(
         "inline-flex min-w-0 max-w-[calc(100vw-5.5rem)] items-center gap-2 bg-transparent sm:max-w-none sm:gap-2.5",
+        "transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+        hidden ? "pointer-events-none -translate-y-1 opacity-0" : "translate-y-0 opacity-100",
         className,
       )}
     >

@@ -31,6 +31,7 @@ export function HomeHero() {
         <div className="grid min-w-0 items-center gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-8 xl:gap-12 min-[1920px]:gap-16">
           <div className="relative z-[2] flex min-w-0 max-w-[34rem] flex-col xl:max-w-[38rem]">
             <motion.div
+              data-hero-logo
               initial={{ opacity: 0, y: 12 }}
               animate={play ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
               transition={{ duration: 0.55, delay: 0.02, ease: [0.22, 1, 0.36, 1] }}
