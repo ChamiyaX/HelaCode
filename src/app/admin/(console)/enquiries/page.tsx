@@ -43,7 +43,7 @@ export default function AdminEnquiriesPage() {
 
   return (
     <div>
-      <PageHeader title="Enquiries" description="Client briefs from the public contact form." />
+      <PageHeader title="Contact Enquiries" description="Client briefs from the public contact form." />
       <div className="mb-4 flex flex-wrap gap-2">
         {(["All", ...enquiryStatuses] as const).map((status) => (
           <button

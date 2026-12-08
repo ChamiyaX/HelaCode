@@ -101,7 +101,7 @@ export default function AdminPricingPage() {
   return (
     <div>
       <PageHeader
-        title="Pricing"
+        title="Pricing Rules"
         description="Manage Estimated Project Cost on /start. Edit a price here — no code deploy needed. Amounts are LKR (Rs.)."
         action={<AdminButton href="/admin/pricing/new">Add pricing rule</AdminButton>}
       />

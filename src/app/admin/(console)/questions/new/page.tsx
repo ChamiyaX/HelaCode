@@ -23,7 +23,7 @@ export default function NewQuestionPage() {
   return (
     <div>
       <PageHeader
-        title="Add question"
+        title="Add Question"
         description="Create a reusable questionnaire field with optional show-when logic."
         action={
           <Link href="/admin/questions" className="text-[13px] text-[#93c5fd]">

@@ -12,6 +12,13 @@ import { formatLkr } from "@/lib/pricing/format";
 
 const emptyItem = { label: "", quantity: 1, unitAmount: 0 };
 
+function isoDaysFromToday(days: number) {
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Colombo" });
+  const date = new Date(`${today}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
 export function blankInvoiceDraft(invoiceType: InvoiceType): InvoiceDraftInput {
   return {
     invoiceType,
@@ -25,7 +32,7 @@ export function blankInvoiceDraft(invoiceType: InvoiceType): InvoiceDraftInput {
     projectReference: "",
     projectDetails: "",
     invoiceDate: new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Colombo" }),
-    dueDate: null,
+    dueDate: isoDaysFromToday(7),
     notes: "",
     paymentTerms: "Payment is due by the date on this invoice.",
     discountAmount: 0,
@@ -155,6 +162,7 @@ export function InvoiceForm({
         <Field label="Due date">
           <TextInput
             type="date"
+            min={value.invoiceDate || undefined}
             value={value.dueDate ?? ""}
             onChange={(event) => set("dueDate", event.target.value || null)}
           />
@@ -189,7 +197,8 @@ export function InvoiceForm({
               value={item.quantity}
               onChange={(event) => {
                 const items = value.items.slice();
-                items[index] = { ...item, quantity: Number(event.target.value) };
+                // Keep an emptied field empty while typing; the server rejects a missing quantity.
+                items[index] = { ...item, quantity: event.target.value === "" ? ("" as unknown as number) : Number(event.target.value) };
                 set("items", items);
               }}
             />
@@ -201,7 +210,7 @@ export function InvoiceForm({
               value={item.unitAmount}
               onChange={(event) => {
                 const items = value.items.slice();
-                items[index] = { ...item, unitAmount: Number(event.target.value) };
+                items[index] = { ...item, unitAmount: event.target.value === "" ? ("" as unknown as number) : Number(event.target.value) };
                 set("items", items);
               }}
             />

@@ -34,7 +34,7 @@ export default function NewQuotationPage() {
   return (
     <div>
       <PageHeader
-        title="New quotation"
+        title="New Quotation"
         description="Pick a submitted client project. Defaults are filled from the brief and estimate."
       />
       <div className="max-w-xl space-y-5 rounded-xl border border-white/8 bg-graphite p-5 sm:p-6">

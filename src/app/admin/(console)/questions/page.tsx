@@ -72,7 +72,7 @@ export default function AdminQuestionsPage() {
   return (
     <div>
       <PageHeader
-        title="Questions"
+        title="Brief Questions"
         description="Reusable questionnaire engine for Start a Project. Add conditions like Website Type = E-commerce to reveal related fields."
         action={<AdminButton href="/admin/questions/new">Add question</AdminButton>}
       />

@@ -21,7 +21,7 @@ export default function AdminDemosPage() {
   return (
     <div>
       <PageHeader
-        title="Demo websites"
+        title="Demo Websites"
         description="Premade sites, previews, pricing, and featured status."
         action={<AdminButton href="/admin/demos/new">Add demo</AdminButton>}
       />

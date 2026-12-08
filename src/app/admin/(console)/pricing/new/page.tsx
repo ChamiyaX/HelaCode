@@ -15,7 +15,7 @@ export default function NewPricingRulePage() {
   return (
     <div>
       <PageHeader
-        title="Add pricing rule"
+        title="Add Pricing Rule"
         description="Name, category, rule type, price (LKR / Rs.), condition, active, and display order. Saves to Supabase and updates future estimates immediately."
       />
       <div className="max-w-3xl rounded-xl border border-white/8 bg-graphite p-5 sm:p-6">

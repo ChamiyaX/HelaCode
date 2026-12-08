@@ -5,7 +5,7 @@ import { ProjectForm } from "@/admin/ui/ProjectForm";
 export default function NewProjectPage() {
   return (
     <div>
-      <PageHeader title="Create work" description="Add a portfolio item. Leave fields blank until the real project is ready." />
+      <PageHeader title="Add Portfolio Work" description="Add a portfolio item. Leave fields blank until the real project is ready." />
       <ProjectForm initial={emptyProject()} />
     </div>
   );

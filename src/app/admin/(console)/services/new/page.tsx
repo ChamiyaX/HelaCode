@@ -5,7 +5,7 @@ import { ServiceForm } from "@/admin/ui/ServiceForm";
 export default function NewServicePage() {
   return (
     <div>
-      <PageHeader title="Add service" />
+      <PageHeader title="Add Service" />
       <ServiceForm initial={emptyService()} />
     </div>
   );

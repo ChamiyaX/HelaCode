@@ -24,7 +24,7 @@ export default function NewCustomInvoicePage() {
   return (
     <div>
       <PageHeader
-        title="Custom invoice"
+        title="New Custom Invoice"
         description="No project is required. Link one only when this bill should appear in a client portal."
       />
       <form

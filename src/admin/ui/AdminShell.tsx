@@ -3,8 +3,15 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { LogOut, Menu, X } from "lucide-react";
-import { adminConfig, adminNav } from "@/admin/config";
+import { ChevronDown, LogOut, Menu, X } from "lucide-react";
+import {
+  adminConfig,
+  adminNav,
+  adminNavLinks,
+  isNavParent,
+  type AdminNavLink,
+  type AdminNavParent,
+} from "@/admin/config";
 import { adminJson } from "@/admin/lib/client";
 import { HelaCodeLogo } from "@/components/brand/HelaCodeLogo";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
@@ -15,9 +22,70 @@ function navActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/** Header breadcrumb, e.g. "Billing › Invoices". Longest matching href wins. */
 function currentLabel(pathname: string) {
-  const match = adminNav.find((item) => navActive(pathname, item.href));
-  return match?.label ?? "Admin";
+  const match = [...adminNavLinks]
+    .filter((item) => navActive(pathname, item.href))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+  if (!match) return "Admin";
+  for (const section of adminNav) {
+    for (const entry of section.items) {
+      if (isNavParent(entry) && entry.children.includes(match)) return `${entry.label} › ${match.label}`;
+    }
+  }
+  return match.label;
+}
+
+const linkClass = (active: boolean) =>
+  cn(
+    "flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13px] font-medium transition",
+    active ? "bg-maroon/18 text-gold" : "text-white/65 hover:bg-white/5 hover:text-white",
+  );
+
+function NavLink({ item, pathname, onNavigate, sub = false }: { item: AdminNavLink; pathname: string; onNavigate: () => void; sub?: boolean }) {
+  const active = navActive(pathname, item.href);
+  const Icon = item.icon;
+  return (
+    <Link
+      href={item.href}
+      onClick={onNavigate}
+      aria-current={active ? "page" : undefined}
+      className={cn(linkClass(active), sub && "min-h-10 py-2 pl-9 text-[12.5px]")}
+    >
+      <Icon className={cn("shrink-0", sub ? "h-3.5 w-3.5" : "h-4 w-4")} />
+      {item.label}
+    </Link>
+  );
+}
+
+function NavParent({ entry, pathname, onNavigate }: { entry: AdminNavParent; pathname: string; onNavigate: () => void }) {
+  const containsActive = entry.children.some((child) => navActive(pathname, child.href));
+  const [manualOpen, setManualOpen] = useState<boolean | null>(null);
+  const expanded = manualOpen ?? true;
+  const Icon = entry.icon;
+  const id = `admin-nav-${entry.label.toLowerCase().replace(/\s+/g, "-")}`;
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={id}
+        onClick={() => setManualOpen(!expanded)}
+        className={cn(linkClass(false), "w-full", containsActive && "text-white")}
+      >
+        <Icon className="h-4 w-4 shrink-0" />
+        <span className="flex-1 text-left">{entry.label}</span>
+        <ChevronDown className={cn("h-3.5 w-3.5 shrink-0 transition-transform", expanded ? "rotate-0" : "-rotate-90")} />
+      </button>
+      {expanded ? (
+        <div id={id} className="mt-0.5 space-y-0.5">
+          {entry.children.map((child) => (
+            <NavLink key={child.href} item={child} pathname={pathname} onNavigate={onNavigate} sub />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
@@ -75,26 +143,23 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-0.5 overflow-y-auto p-3" aria-label="Admin">
-          <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/35">Operations</p>
-          {adminNav.map((item) => {
-            const active = navActive(pathname, item.href);
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setOpen(false)}
-                className={cn(
-                  "flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13px] font-medium transition",
-                  active ? "bg-maroon/18 text-gold" : "text-white/65 hover:bg-white/5 hover:text-white",
+        <nav className="flex-1 overflow-y-auto p-3" aria-label="Admin">
+          {adminNav.map((section, index) => (
+            <div key={section.label} className={cn(index > 0 && "pt-4")}>
+              <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/35">
+                {section.label}
+              </p>
+              <div className="space-y-0.5">
+                {section.items.map((entry) =>
+                  isNavParent(entry) ? (
+                    <NavParent key={entry.label} entry={entry} pathname={pathname} onNavigate={() => setOpen(false)} />
+                  ) : (
+                    <NavLink key={entry.href} item={entry} pathname={pathname} onNavigate={() => setOpen(false)} />
+                  ),
                 )}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                {item.label}
-              </Link>
-            );
-          })}
+              </div>
+            </div>
+          ))}
         </nav>
 
         <div className="border-t border-white/8 p-3">

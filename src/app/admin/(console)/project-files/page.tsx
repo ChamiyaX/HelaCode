@@ -81,7 +81,7 @@ export default function AdminProjectFilesPage() {
   return (
     <div>
       <PageHeader
-        title="Files"
+        title="Project Files"
         description="Private Supabase Storage for each client project. Downloads go through the admin API — files are never public."
       />
 

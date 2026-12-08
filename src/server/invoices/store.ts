@@ -84,6 +84,19 @@ function todayColombo() {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Colombo" });
 }
 
+/** Default payment window for new invoices. */
+const DEFAULT_DUE_DAYS = 7;
+
+function addDays(isoDate: string, days: number) {
+  const date = new Date(`${isoDate}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+function money(value: number) {
+  return Math.round(value * 100) / 100;
+}
+
 function mapInvoice(row: InvoiceRow): InvoiceRecord {
   const items: InvoiceItem[] = [...(row.invoice_items ?? [])]
     .sort((a, b) => a.sort_order - b.sort_order)
@@ -162,24 +175,36 @@ async function adminClient() {
   return createSupabaseServerClient();
 }
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
 function cleanItems(items: InvoiceDraftInput["items"]) {
-  return items
-    .map((item, index) => ({
-      label: item.label.trim().slice(0, 180),
-      quantity: Math.round(Math.max(0.01, Number(item.quantity) || 0) * 100) / 100,
-      unit_amount: Math.round(Math.max(0, Number(item.unitAmount) || 0) * 100) / 100,
-      sort_order: index,
+  const cleaned = (Array.isArray(items) ? items : [])
+    .map((item) => ({
+      label: String(item.label ?? "").trim().slice(0, 180),
+      quantity: money(Number(item.quantity) || 0),
+      unit_amount: money(Number(item.unitAmount) || 0),
     }))
     .filter((item) => item.label.length > 0);
+  for (const item of cleaned) {
+    if (item.quantity <= 0) throw new Error(`Enter a quantity greater than 0 for "${item.label}".`);
+    if (item.unit_amount < 0) throw new Error(`The amount for "${item.label}" cannot be negative.`);
+  }
+  return cleaned.map((item, index) => ({ ...item, sort_order: index }));
 }
 
 function assertDraft(input: InvoiceDraftInput) {
-  if (!input.clientName.trim()) throw new Error("Enter the client name.");
-  if (!input.invoiceDate) throw new Error("Enter the invoice date.");
+  if (!String(input.clientName ?? "").trim()) throw new Error("Enter the client name.");
+  if (!input.invoiceDate || !ISO_DATE.test(input.invoiceDate)) throw new Error("Enter the invoice date.");
+  if (input.dueDate && !ISO_DATE.test(input.dueDate)) throw new Error("Enter a valid due date.");
+  if (input.dueDate && input.dueDate < input.invoiceDate) {
+    throw new Error("The due date cannot be before the invoice date.");
+  }
   const items = cleanItems(input.items);
-  if (!items.length) throw new Error("Add at least one invoice item.");
+  if (!items.length) throw new Error("Add at least one invoice item with a description.");
   const discount = Number(input.discountAmount) || 0;
   if (discount < 0) throw new Error("Discount cannot be negative.");
+  const subtotal = money(items.reduce((sum, item) => sum + item.quantity * item.unit_amount, 0));
+  if (discount > subtotal) throw new Error("The discount cannot be more than the subtotal.");
   const rate = Number(input.taxRate) || 0;
   if (input.taxEnabled && (rate < 0 || rate > 100)) throw new Error("Tax rate must be between 0 and 100.");
   return items;
@@ -352,7 +377,9 @@ async function allocateProjectPayments(
   invoiceId: string,
 ): Promise<number> {
   const invoice = await loadInvoice(supabase, invoiceId);
-  if (!invoice || !invoice.projectId) return 0;
+  // Only project invoices bill the quotation, so only they absorb money already paid on the project.
+  // A custom invoice linked to a project (e.g. extra hosting) must not swallow the project's advance.
+  if (!invoice || !invoice.projectId || invoice.invoiceType !== "project") return 0;
   if (invoice.status === "cancelled" || invoice.status === "paid") return 0;
   let remaining = Math.round((invoice.total - invoice.amountPaid) * 100) / 100;
   if (remaining <= 0) return 0;
@@ -421,6 +448,36 @@ async function allocateProjectPayments(
   return applied;
 }
 
+/**
+ * Undo payment links so the money can be applied to another invoice.
+ * - draft: removes payments that were auto-applied from the project (drafts cannot take payments),
+ *   so a re-allocation after editing never applies more than the new total.
+ * - cancel: removes every payment row from the cancelled invoice and frees the matching project
+ *   payments, so the next invoice for the project picks them up instead of the money being stranded.
+ * Project payments themselves are never deleted: they record money that was really received.
+ */
+async function releaseProjectPayments(
+  supabase: Awaited<ReturnType<typeof adminClient>>,
+  invoice: InvoiceRecord,
+  mode: "draft" | "cancel",
+): Promise<number> {
+  if (!invoice.projectId || !invoice.payments.length) return 0;
+  const linked = await findLinkedProjectPayments(supabase, invoice.projectId, invoice.number);
+  for (const row of linked) {
+    const fromInvoice = row.note.startsWith(`Invoice ${invoice.number}`);
+    if (fromInvoice && mode !== "cancel") continue;
+    const rest = stripInvoiceTag(row.note, invoice.number);
+    const note = fromInvoice
+      ? [`Released from cancelled invoice ${invoice.number}`, rest].filter(Boolean).join(" - ")
+      : rest;
+    const { error } = await supabase.from("payments").update({ note: note.slice(0, 500) }).eq("id", row.id);
+    if (error) throw new Error(error.message);
+  }
+  const { error } = await supabase.from("invoice_payments").delete().eq("invoice_id", invoice.id);
+  if (error) throw new Error(error.message);
+  return money(invoice.payments.reduce((sum, payment) => sum + payment.amount, 0));
+}
+
 export async function createProjectInvoice(projectId: string) {
   const options = await listInvoiceOptions();
   const project = options.projects.find((item) => item.id === projectId);
@@ -448,6 +505,7 @@ export async function createProjectInvoice(projectId: string) {
     if (quote.paymentTerms) paymentTerms = quote.paymentTerms;
   }
 
+  const invoiceDate = todayColombo();
   const { data, error } = await supabase
     .from("invoices")
     .insert({
@@ -462,20 +520,25 @@ export async function createProjectInvoice(projectId: string) {
       email: project.email,
       project_reference: project.reference,
       project_details: project.projectDetails,
-      invoice_date: todayColombo(),
+      invoice_date: invoiceDate,
+      due_date: addDays(invoiceDate, DEFAULT_DUE_DAYS),
       notes,
       payment_terms: paymentTerms,
     })
     .select("id")
     .single();
   if (error || !data) throw new Error(error?.message || "Could not create the invoice.");
-  await supabase.from("invoice_items").insert({
+  const { error: itemError } = await supabase.from("invoice_items").insert({
     invoice_id: data.id,
     label,
     quantity: 1,
     unit_amount: amount,
     sort_order: 0,
   });
+  if (itemError) {
+    await supabase.from("invoices").delete().eq("id", data.id);
+    throw new Error(itemError.message);
+  }
   await allocateProjectPayments(supabase, data.id as string);
   const created = await loadInvoice(supabase, data.id as string);
   if (!created) throw new Error("Could not load the invoice.");
@@ -521,8 +584,12 @@ export async function createCustomInvoice(input: InvoiceDraftInput) {
     .select("id")
     .single();
   if (error || !data) throw new Error(error?.message || "Could not create the invoice.");
-  await replaceItems(supabase, data.id as string, items);
-  await allocateProjectPayments(supabase, data.id as string);
+  try {
+    await replaceItems(supabase, data.id as string, items);
+  } catch (itemError) {
+    await supabase.from("invoices").delete().eq("id", data.id);
+    throw itemError;
+  }
   const created = await loadInvoice(supabase, data.id as string);
   if (!created) throw new Error("Could not load the invoice.");
   return created;
@@ -558,6 +625,8 @@ export async function updateDraftInvoice(id: string, input: InvoiceDraftInput) {
     .eq("status", "draft");
   if (error) throw new Error(error.message);
   await replaceItems(supabase, id, items);
+  // Re-apply project payments against the new total (an edit may have lowered it).
+  await releaseProjectPayments(supabase, existing, "draft");
   await allocateProjectPayments(supabase, id);
   const updated = await loadInvoice(supabase, id);
   if (!updated) throw new Error("Could not load the invoice.");
@@ -569,6 +638,10 @@ export async function issueInvoice(id: string) {
   if (!existing) throw new Error("Invoice not found.");
   if (existing.status !== "draft") throw new Error("This invoice has already been issued.");
   if (!existing.items.length) throw new Error("Add at least one invoice item before issuing.");
+  if (!existing.clientName.trim()) throw new Error("Enter the client name before issuing.");
+  if (existing.dueDate && existing.dueDate < existing.invoiceDate) {
+    throw new Error("The due date cannot be before the invoice date.");
+  }
   if (existing.total <= 0) {
     throw new Error("The invoice total is Rs. 0. Enter the amount to bill before issuing.");
   }
@@ -616,7 +689,25 @@ export async function cancelInvoice(id: string) {
   const supabase = await adminClient();
   const { error } = await supabase.from("invoices").update({ status: "cancelled" }).eq("id", id);
   if (error) throw new Error(error.message);
-  await writeEvent(supabase, id, "cancelled", `Invoice ${existing.number} cancelled.`);
+  const released = await releaseProjectPayments(supabase, existing, "cancel");
+  await writeEvent(
+    supabase,
+    id,
+    "cancelled",
+    released > 0
+      ? `Invoice ${existing.number} cancelled. Rs. ${released.toLocaleString("en-LK")} already paid stays on the project and will be applied to its next invoice.`
+      : `Invoice ${existing.number} cancelled.`,
+    { released },
+  );
+  if (existing.projectId) {
+    await logProjectActivity({
+      projectId: existing.projectId,
+      actor: "admin",
+      action: "invoice.cancelled",
+      summary: `Invoice ${existing.number} cancelled`,
+      meta: { invoiceId: id, released },
+    });
+  }
   const updated = await loadInvoice(supabase, id);
   if (!updated) throw new Error("Could not load the invoice.");
   return updated;
@@ -775,8 +866,11 @@ export async function applyProjectPaymentToInvoice(input: {
     .in("status", ["issued", "partially_paid", "overdue"]);
   if (error) throw new Error(error.message);
   const open = (data ?? []).map((row) => mapInvoice(row as unknown as InvoiceRow)).filter((invoice) => invoice.balanceDue > 0);
-  if (open.length !== 1) return null;
-  const invoice = open[0]!;
+  // Project payments bill the quotation, so a single open project invoice wins over custom extras.
+  const projectOpen = open.filter((invoice) => invoice.invoiceType === "project");
+  const candidates = projectOpen.length ? projectOpen : open;
+  if (candidates.length !== 1) return null;
+  const invoice = candidates[0]!;
   const amount = Math.min(Math.round(input.amount * 100) / 100, invoice.balanceDue);
   if (amount <= 0) return null;
   await insertInvoicePayment(supabase, invoice, amount, {
@@ -1034,7 +1128,8 @@ export async function listPortalInvoices(projectId: string) {
       if (seen.has(invoice.id) || !visibleToPortal(invoice, projectId, clientId)) return false;
       seen.add(invoice.id);
       return true;
-    });
+    })
+    .sort((a, b) => b.invoiceDate.localeCompare(a.invoiceDate) || b.number.localeCompare(a.number));
 }
 
 export async function getPortalInvoice(projectId: string, invoiceId: string) {

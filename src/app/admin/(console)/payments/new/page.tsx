@@ -20,7 +20,7 @@ function NewPaymentInner() {
   return (
     <div>
       <PageHeader
-        title="Record payment"
+        title="Record Payment"
         description="Manual entry only. Reference numbers are assigned as HC-INV-YYYY-NNN. Bank credentials are never stored or shown to clients."
       />
       <PaymentForm projects={data} lockedProjectId={projectId || undefined} initial={{ projectId }} />

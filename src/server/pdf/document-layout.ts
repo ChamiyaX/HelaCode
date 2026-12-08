@@ -20,7 +20,18 @@ const C = {
   line: "#EADFD3",
   muted: "#6F656B",
   faint: "#857A80",
+  green: "#1F7A4D",
+  red: "#B3261E",
 } as const;
+
+export type DocumentStatusTone = "neutral" | "pending" | "success" | "danger";
+
+const STATUS_COLORS: Record<DocumentStatusTone, string> = {
+  neutral: C.muted,
+  pending: C.amber,
+  success: C.green,
+  danger: C.red,
+};
 
 const PAGE_W = 595.28;
 const PAGE_H = 841.89;
@@ -61,6 +72,10 @@ export type DocumentLayoutModel = {
   /** Lines under the number, e.g. "Date: 09 Oct 2026". Blank entries are skipped. */
   meta: string[];
   status: string;
+  /** Colour of the status word. Defaults to amber ("pending"). */
+  statusTone?: DocumentStatusTone;
+  /** Large faint diagonal word on every page, e.g. DRAFT or CANCELLED. */
+  watermark?: string;
   panels: { title: string; fields: PdfField[] }[];
   summaryTitle: string;
   summary: string[];
@@ -250,7 +265,7 @@ class DocumentRenderer {
       this.font(false, 8.5, C.charcoal);
       this.put("Status: ", tx, y);
       const labelW = this.doc.widthOfString("Status: ");
-      this.font(true, 8.5, C.amber);
+      this.font(true, 8.5, STATUS_COLORS[m.statusTone ?? "pending"]);
       this.put(status, tx + labelW, y, { width: tw - labelW });
       y += 12.5;
     }
@@ -685,6 +700,23 @@ class DocumentRenderer {
     }
   }
 
+  /** Drawn last, under nothing important: low opacity so every figure stays readable. */
+  private watermarks() {
+    const text = pdfText(this.m.watermark).toUpperCase();
+    if (!text) return;
+    const range = this.doc.bufferedPageRange();
+    for (let i = 0; i < range.count; i += 1) {
+      this.doc.switchToPage(range.start + i);
+      this.doc.save();
+      this.doc.fillOpacity(0.07);
+      this.doc.rotate(-35, { origin: [PAGE_W / 2, PAGE_H / 2] });
+      this.font(true, 96, this.m.statusTone === "danger" ? C.red : C.maroon);
+      const w = this.doc.widthOfString(text, { characterSpacing: 6 });
+      this.doc.text(text, PAGE_W / 2 - w / 2, PAGE_H / 2 - 48, { lineBreak: false, characterSpacing: 6 });
+      this.doc.restore();
+    }
+  }
+
   async render(): Promise<{ buffer: Buffer; pages: number }> {
     this.header();
     this.details();
@@ -696,6 +728,7 @@ class DocumentRenderer {
     this.terms();
     this.closing();
     this.footers();
+    this.watermarks();
 
     const done = new Promise<void>((resolve) => this.doc.on("end", () => resolve()));
     this.doc.end();

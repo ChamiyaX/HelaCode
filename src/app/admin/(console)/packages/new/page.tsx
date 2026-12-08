@@ -5,7 +5,7 @@ import { PackageForm } from "@/admin/ui/PackageForm";
 export default function NewPackagePage() {
   return (
     <div>
-      <PageHeader title="Add package" />
+      <PageHeader title="Add Package" />
       <PackageForm initial={emptyPackage()} />
     </div>
   );

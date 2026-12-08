@@ -23,7 +23,7 @@ export default function NewProjectInvoicePage() {
 
   return (
     <div>
-      <PageHeader title="Existing project invoice" description="Client and project details are copied onto the draft." />
+      <PageHeader title="New Project Invoice" description="Client and project details are copied onto the draft." />
       <div className="max-w-xl space-y-5 rounded-xl border border-white/8 bg-graphite p-5 sm:p-6">
         <Field label="Project">
           <Select value={projectId} onChange={(event) => setProjectId(event.target.value)}>

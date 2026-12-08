@@ -64,7 +64,7 @@ export default function AdminProjectsPage() {
   return (
     <div>
       <PageHeader
-        title="My Works"
+        title="Portfolio (Work)"
         description="Temporary placeholders are listed here. Replace titles, images, and URLs — the public site updates automatically."
         action={<AdminButton href="/admin/projects/new">Add work</AdminButton>}
       />

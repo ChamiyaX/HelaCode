@@ -18,7 +18,7 @@ export default function NewInvoiceChooserPage() {
   return (
     <div>
       <PageHeader
-        title="Create invoice"
+        title="New Invoice"
         description="Quotations stay separate. An invoice is the bill HelaCode issues for payment."
       />
       <div className="grid gap-4 sm:grid-cols-2">

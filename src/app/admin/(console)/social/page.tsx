@@ -45,7 +45,7 @@ export default function AdminSocialPage() {
 
   return (
     <div>
-      <PageHeader title="Social links" description="Public profile URLs used on contact and about." />
+      <PageHeader title="Social Links" description="Public profile URLs used on contact and about." />
       <form onSubmit={onSubmit} className="grid max-w-xl gap-4 rounded-xl border border-white/8 bg-elevated p-5">
         {fields.map((field) => (
           <Field key={field.key} label={field.label}>

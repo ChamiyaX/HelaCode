@@ -18,12 +18,22 @@ export function InvoicesPanel({ invoices }: { invoices: InvoiceRecord[] }) {
                     {invoiceStatusLabels[invoice.status]} · {displayProjectReference(invoice.projectReference)}
                   </p>
                 </div>
-                <a
-                  href={`/api/portal/invoices/${invoice.id}/pdf`}
-                  className="inline-flex min-h-11 items-center text-sm font-medium text-gold"
-                >
-                  Download PDF
-                </a>
+                <div className="flex items-center gap-4">
+                  <a
+                    href={`/api/portal/invoices/${invoice.id}/pdf?view=1`}
+                    target="_blank"
+                    rel="noopener"
+                    className="inline-flex min-h-11 items-center text-sm font-medium text-soft hover:text-gold"
+                  >
+                    View
+                  </a>
+                  <a
+                    href={`/api/portal/invoices/${invoice.id}/pdf`}
+                    className="inline-flex min-h-11 items-center text-sm font-medium text-gold"
+                  >
+                    Download PDF
+                  </a>
+                </div>
               </div>
               <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-3">
                 <div>

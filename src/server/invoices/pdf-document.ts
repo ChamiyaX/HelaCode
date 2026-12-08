@@ -8,7 +8,7 @@ import {
 } from "@/lib/invoices/types";
 import { resolveInvoiceStatus } from "@/lib/invoices/totals";
 import { formatLkr } from "@/lib/pricing/format";
-import { renderDocumentPdf, type DocumentTotalRow } from "@/server/pdf/document-layout";
+import { renderDocumentPdf, type DocumentStatusTone, type DocumentTotalRow } from "@/server/pdf/document-layout";
 import {
   formatPdfDate,
   pdfFields,
@@ -27,6 +27,15 @@ const paymentStatusLabels: Record<InvoiceStatus, string> = {
   paid: "PAID",
   overdue: "OVERDUE",
   cancelled: "CANCELLED",
+};
+
+const statusTones: Record<InvoiceStatus, DocumentStatusTone> = {
+  draft: "neutral",
+  issued: "pending",
+  partially_paid: "pending",
+  paid: "success",
+  overdue: "danger",
+  cancelled: "danger",
 };
 
 /**
@@ -83,9 +92,15 @@ export async function buildInvoicePdf(invoice: InvoiceRecord): Promise<Buffer> {
 
   const awaitingPayment =
     invoice.balanceDue > 0 && (status === "issued" || status === "partially_paid" || status === "overdue");
+  const dueClause =
+    status === "overdue" && due
+      ? `was due on ${due} and is now overdue. Please pay as soon as possible`
+      : `is due${due ? ` by ${due}` : ""}`;
   const instructions = awaitingPayment
-    ? `Please quote ${invoice.number} as the payment reference. Payment of ${formatLkr(invoice.balanceDue)} is due${due ? ` by ${due}` : ""}. For bank transfer details or any questions, contact ${STUDIO_EMAIL} or ${STUDIO_PHONE}.`
-    : "";
+    ? `Please quote ${invoice.number} as the payment reference. Payment of ${formatLkr(invoice.balanceDue)} ${dueClause}. For bank transfer details or any questions, contact ${STUDIO_EMAIL} or ${STUDIO_PHONE}.`
+    : status === "draft"
+      ? "Draft for review. This invoice has not been issued yet and is not a request for payment."
+      : "";
 
   return renderDocumentPdf({
     kind: "INVOICE",
@@ -94,6 +109,8 @@ export async function buildInvoicePdf(invoice: InvoiceRecord): Promise<Buffer> {
     number: invoice.number,
     meta: [issued ? `Date: ${issued}` : "", due ? `Due: ${due}` : ""],
     status: label,
+    statusTone: statusTones[status] ?? "pending",
+    watermark: status === "draft" ? "DRAFT" : status === "cancelled" ? "CANCELLED" : "",
     panels: [
       {
         title: "Bill to",
@@ -125,18 +142,24 @@ export async function buildInvoicePdf(invoice: InvoiceRecord): Promise<Buffer> {
       { title: "Payment terms", body: invoice.paymentTerms },
       { title: "Notes", body: invoice.notes },
     ],
-    closing: status === "paid" ? "This invoice has been paid in full. Thank you for your business." : "",
+    closing:
+      status === "paid"
+        ? "This invoice has been paid in full. Thank you for your business."
+        : status === "cancelled"
+          ? "This invoice has been cancelled and is no longer payable."
+          : "",
     footerNote: INVOICE_NOTE,
   });
 }
 
-export function invoicePdfResponse(buffer: Buffer, number: string) {
+/** `inline` opens the PDF in the browser's viewer (preview); otherwise it downloads. */
+export function invoicePdfResponse(buffer: Buffer, number: string, { inline = false } = {}) {
   const filename = `${number.replace(/[^a-zA-Z0-9._-]+/g, "-") || "invoice"}.pdf`;
   return new Response(new Uint8Array(buffer), {
     status: 200,
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${filename}"`,
+      "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${filename}"`,
       "Cache-Control": "private, no-store",
       "Content-Length": String(buffer.length),
       "X-Content-Type-Options": "nosniff",
