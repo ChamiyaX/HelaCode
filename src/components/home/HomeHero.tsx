@@ -1,7 +1,9 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
+import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { siteConfig } from "@/lib/site";
 import { Container } from "@/components/ui/Container";
 import { AnimatedText } from "@/components/ui/AnimatedText";
 import { Magnetic } from "@/components/motion/Magnetic";
@@ -77,12 +79,19 @@ export function HomeHero() {
               transition={{ duration: 0.6, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
             >
               <Magnetic className="w-full sm:w-auto">
-                <Button href="/start" variant="accent" size="lg" className="h-12 w-full px-7 sm:w-auto">
-                  Get a Free Quotation
+                <Button href="/work" variant="accent" size="lg" className="h-12 w-full px-7 sm:w-auto">
+                  View Our Work
                 </Button>
               </Magnetic>
-              <Button href="/work" variant="inverse" size="lg" className="h-12 w-full px-7 sm:w-auto">
-                View Our Work
+              <Button
+                href={siteConfig.aiChatbotUrl}
+                target="_blank"
+                variant="inverse"
+                size="lg"
+                className="h-12 w-full px-7 sm:w-auto"
+              >
+                Meet {siteConfig.aiChatbotName}
+                <ArrowUpRight className="size-4" aria-hidden />
               </Button>
             </motion.div>
           </div>
