@@ -27,7 +27,7 @@ export function HomeHero() {
         <HeroDevStage play={play} />
       </div>
 
-      <Container className="relative z-10 flex min-h-[100svh] flex-col justify-center pt-[5.25rem] pb-12 sm:pt-[5.5rem] sm:pb-14 lg:pt-20 lg:pb-16 max-md:landscape:min-h-0 max-md:landscape:py-20">
+      <Container className="relative z-10 flex min-h-[100svh] flex-col justify-start lg:justify-center pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-12 sm:pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:pb-14 lg:pt-20 lg:pb-16 max-md:landscape:min-h-0 max-md:landscape:py-20">
         <div className="grid min-w-0 items-center gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-8 xl:gap-12 min-[1920px]:gap-16">
           <div className="relative z-[2] flex min-w-0 max-w-[34rem] flex-col xl:max-w-[38rem]">
             <motion.div
