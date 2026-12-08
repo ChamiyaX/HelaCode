@@ -310,3 +310,33 @@ export async function sendEnquiryTelegram(enquiry: TelegramEnquiryNotice) {
   const html = formatEnquiryTelegramHtml(enquiry);
   return sendHtmlToAdmins(html, enquiry.id);
 }
+
+export type TelegramAdminSecurityNotice = {
+  event: "signed_in" | "locked_out";
+  email: string;
+  ip: string;
+  userAgent: string;
+  twoFactor?: boolean;
+};
+
+/** Security alerts always go out when Telegram is configured, even if enquiry alerts are switched off. */
+export async function sendAdminSecurityTelegram(notice: TelegramAdminSecurityNotice) {
+  if (!isTelegramConfigured()) return false;
+  const title =
+    notice.event === "signed_in"
+      ? "🔐 <b>Admin sign-in</b>"
+      : "🚨 <b>Admin sign-in blocked</b> (too many failed attempts)";
+  const lines = [
+    title,
+    "",
+    `<b>Account:</b> ${sanitizeTelegramField(notice.email || "unknown", 120)}`,
+    `<b>IP:</b> ${sanitizeTelegramField(notice.ip || "unknown", 64)}`,
+    `<b>Device:</b> ${sanitizeTelegramField(notice.userAgent || "unknown", 160)}`,
+  ];
+  if (notice.event === "signed_in") {
+    lines.push(`<b>Two-factor:</b> ${notice.twoFactor ? "yes" : "not enabled"}`);
+  }
+  lines.push(`<b>Time:</b> ${new Date().toISOString().replace("T", " ").slice(0, 19)} UTC`);
+  lines.push("", "Not you? Change the admin password and rotate ADMIN_ENTRY_KEY.");
+  return sendHtmlToAdmins(lines.join("\n"));
+}

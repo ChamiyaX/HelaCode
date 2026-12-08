@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, EyeOff, Loader2, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, KeyRound, Loader2, ShieldCheck } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { AdminApiError, adminJson } from "@/admin/lib/client";
@@ -21,15 +21,31 @@ function LoginForm() {
   const [error, setError] = useState("");
   const [unavailable, setUnavailable] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [step, setStep] = useState<"password" | "code">("password");
+  const [code, setCode] = useState("");
 
   useEffect(() => {
-    void adminJson<{ authenticated: boolean; configured: boolean }>("/api/admin/auth/session")
+    void adminJson<{ authenticated: boolean; configured: boolean; mfaRequired?: boolean }>("/api/admin/auth/session")
       .then((session) => {
         if (!session.configured) setUnavailable(true);
         if (session.authenticated) router.replace(next);
+        else if (session.mfaRequired) setStep("code");
       })
       .catch(() => setUnavailable(true));
   }, [next, router]);
+
+  function showError(err: unknown) {
+    if (err instanceof AdminApiError) {
+      setError(err.message);
+    } else {
+      setError("Could not reach the server. Check your connection and try again.");
+    }
+  }
+
+  function finish() {
+    router.refresh();
+    router.replace(next);
+  }
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -37,21 +53,124 @@ function LoginForm() {
     setSubmitting(true);
     setError("");
     try {
-      await adminJson("/api/admin/auth/login", {
+      const result = await adminJson<{ ok: boolean; mfaRequired?: boolean }>("/api/admin/auth/login", {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
-      router.refresh();
-      router.replace(next);
+      setPassword("");
+      if (result.mfaRequired) {
+        setStep("code");
+        setSubmitting(false);
+        return;
+      }
+      finish();
     } catch (err) {
       setPassword("");
-      if (err instanceof AdminApiError) {
-        setError(err.message);
-      } else {
-        setError("Could not reach the server. Check your connection and try again.");
+      showError(err);
+      setSubmitting(false);
+    }
+  }
+
+  async function onSubmitCode(event: React.FormEvent) {
+    event.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
+    setError("");
+    try {
+      await adminJson("/api/admin/auth/mfa", { method: "POST", body: JSON.stringify({ code }) });
+      finish();
+    } catch (err) {
+      setCode("");
+      showError(err);
+      // Expired sign-in or too many wrong codes: the server ended the session, so start over.
+      if (err instanceof AdminApiError && (err.status === 429 || /start again|not set up/i.test(err.message))) {
+        setStep("password");
       }
       setSubmitting(false);
     }
+  }
+
+  async function backToPassword() {
+    setError("");
+    setCode("");
+    await fetch("/api/admin/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => undefined);
+    setStep("password");
+  }
+
+  if (step === "code") {
+    return (
+      <main className="flex min-h-dvh items-center justify-center px-4 py-10">
+        <div className="w-full max-w-sm">
+          <form
+            onSubmit={onSubmitCode}
+            className="rounded-2xl border border-white/[0.06] bg-elevated p-6 shadow-2xl sm:p-8"
+          >
+            <div className="mb-6 flex justify-center">
+              <HelaCodeLogo size="md" onDark priority />
+            </div>
+            <p className="text-center text-[11px] font-medium uppercase tracking-[0.18em] text-white/40">
+              Two-factor authentication
+            </p>
+            <h1 className="mt-2 text-center text-xl font-semibold text-white">Enter your code</h1>
+            <p className="mt-2 text-center text-sm text-white/50">
+              Open your authenticator app and enter the 6-digit code for HelaCode Admin.
+            </p>
+
+            <label className="mt-6 block text-[12px] font-medium text-white/60">
+              Authentication code
+              <input
+                className={`${inputClass} text-center font-mono text-lg tracking-[0.5em]`}
+                type="text"
+                name="code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                autoFocus
+                required
+                disabled={submitting}
+                value={code}
+                onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+              />
+            </label>
+
+            <div aria-live="polite" className="min-h-5">
+              {error ? (
+                <p role="alert" className="mt-3 text-sm text-red-300">
+                  {error}
+                </p>
+              ) : null}
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting || code.length !== 6}
+              className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-maroon text-sm font-medium text-soft transition hover:bg-crimson disabled:opacity-60"
+            >
+              {submitting ? (
+                <>
+                  <Loader2 size={16} className="animate-spin" aria-hidden />
+                  Verifying…
+                </>
+              ) : (
+                <>
+                  <KeyRound size={16} aria-hidden />
+                  Verify and sign in
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => void backToPassword()}
+              className="mt-3 flex min-h-11 w-full items-center justify-center gap-1.5 text-[13px] text-white/50 hover:text-white/80"
+            >
+              <ArrowLeft size={14} aria-hidden />
+              Use a different account
+            </button>
+          </form>
+        </div>
+      </main>
+    );
   }
 
   return (

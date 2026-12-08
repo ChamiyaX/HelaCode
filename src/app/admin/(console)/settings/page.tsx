@@ -7,6 +7,7 @@ import { AdminApiError, adminJson } from "@/admin/lib/client";
 import { useAdminQuery } from "@/admin/lib/useAdminQuery";
 import { AdminButton, ErrorState, LoadingState, PageHeader } from "@/admin/ui/chrome";
 import { Field, TextInput } from "@/admin/ui/fields";
+import { SecurityPanel } from "@/admin/ui/SecurityPanel";
 import type { CmsSettings } from "@/types/cms";
 
 type SettingsPayload = {
@@ -48,6 +49,8 @@ export default function AdminSettingsPage() {
   return (
     <div>
       <PageHeader title="Settings" description="Studio configuration, website CMS tools, and authentication." />
+
+      <SecurityPanel />
 
       <section className="mb-8">
         <h2 className="text-sm font-semibold text-white">Website content</h2>

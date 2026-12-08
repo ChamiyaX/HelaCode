@@ -6,7 +6,9 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/admin", "/portal", "/api/"],
+      // /admin is deliberately not listed: naming it here would advertise it.
+      // The admin area sends X-Robots-Tag: noindex and is hidden behind ADMIN_ENTRY_KEY.
+      disallow: ["/portal", "/api/"],
     },
     sitemap: `${siteConfig.url}/sitemap.xml`,
   };

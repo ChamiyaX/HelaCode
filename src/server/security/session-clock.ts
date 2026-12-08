@@ -11,8 +11,9 @@ function secret() {
   return (process.env.ADMIN_SESSION_SECRET ?? process.env.PORTAL_SESSION_SECRET ?? "").trim();
 }
 
-function sign(value: string) {
-  return createHmac("sha256", secret()).update(`admin-clock:${value}`).digest("hex");
+/** Signed over the expiry AND the Supabase user id, so a clock cookie cannot be replayed with another account's session. */
+function sign(value: string, userId: string) {
+  return createHmac("sha256", secret()).update(`admin-clock:${userId}:${value}`).digest("hex");
 }
 
 function safeEqual(a: string, b: string) {
@@ -21,26 +22,27 @@ function safeEqual(a: string, b: string) {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-export function createAdminClockValue(now = Date.now()) {
-  if (secret().length < 32) throw new Error("PORTAL_SESSION_SECRET must be set (32+ characters).");
+export function createAdminClockValue(userId: string, now = Date.now()) {
+  if (secret().length < 32) throw new Error("ADMIN_SESSION_SECRET must be set (32+ characters).");
+  if (!userId) throw new Error("A user id is required for the admin session clock.");
   const exp = String(Math.floor(now / 1000) + SESSION_MAX_AGE_SEC);
-  return `${exp}.${sign(exp)}`;
+  return `${exp}.${sign(exp, userId)}`;
 }
 
 /** Fails closed: a missing secret, missing cookie, bad signature, or expired timestamp is invalid. */
-export function isAdminClockValid(value: string | undefined | null, now = Date.now()) {
-  if (!value || secret().length < 32) return false;
+export function isAdminClockValid(value: string | undefined | null, userId: string | undefined | null, now = Date.now()) {
+  if (!value || !userId || secret().length < 32) return false;
   const [expRaw, signature, extra] = value.split(".");
   if (!expRaw || !signature || extra !== undefined) return false;
-  if (!safeEqual(signature, sign(expRaw))) return false;
+  if (!safeEqual(signature, sign(expRaw, userId))) return false;
   const exp = Number(expRaw);
   const nowSec = Math.floor(now / 1000);
   return Number.isFinite(exp) && exp > nowSec && exp <= nowSec + SESSION_MAX_AGE_SEC + 60;
 }
 
 /** Expiry as epoch milliseconds, or null when the cookie is not valid. */
-export function adminClockExpiresAt(value: string | undefined | null, now = Date.now()) {
-  if (!isAdminClockValid(value, now)) return null;
+export function adminClockExpiresAt(value: string | undefined | null, userId: string | undefined | null, now = Date.now()) {
+  if (!isAdminClockValid(value, userId, now)) return null;
   return Number(value!.split(".")[0]) * 1000;
 }
 
