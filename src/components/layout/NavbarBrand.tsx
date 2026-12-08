@@ -44,14 +44,16 @@ function useHeroLogoHidden() {
       frame = 0;
       const logo = document.querySelector("[data-hero-logo]");
       const header = document.querySelector("header");
+      const scrolled = window.scrollY;
       if (!logo) {
-        // Hero not in the page yet: keep the brand hidden while at the top.
-        setHeroVisible(window.scrollY < 160);
+        // Hero not in the page yet: keep the brand out while near the top.
+        setHeroVisible(scrolled < 160);
         return;
       }
       const headerBottom = header?.getBoundingClientRect().bottom ?? 64;
       const logoBottom = logo.getBoundingClientRect().bottom;
-      setHeroVisible(window.scrollY < 4 || logoBottom > headerBottom);
+      // Wait until most of the hero logo has gone under the (see-through) bar.
+      setHeroVisible(scrolled < 8 || logoBottom > headerBottom * 0.5);
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(measure);
@@ -76,12 +78,12 @@ function useHeroLogoHidden() {
     };
   }, [onHome, pathname]);
 
-  return { onHome, hidden: onHome && heroVisible };
+  return onHome && heroVisible;
 }
 
 export function NavbarBrand({ className, staticMark = false }: NavbarBrandProps) {
   const reduceMotion = useReducedMotion();
-  const { onHome, hidden } = useHeroLogoHidden();
+  const hidden = useHeroLogoHidden();
   const { finished } = useFirstLoad();
   const [play, setPlay] = useState(staticMark);
 
@@ -91,17 +93,17 @@ export function NavbarBrand({ className, staticMark = false }: NavbarBrandProps)
 
   const instant = Boolean(reduceMotion) || staticMark;
 
+  // While the hero logo is on screen the brand is not rendered at all (not just
+  // made transparent), so the two logos can never be drawn on top of each other.
+  if (hidden) return <span aria-hidden className={cn("block h-8", className)} />;
+
   return (
     <Link
       href="/"
       aria-label="HelaCode home"
-      data-home-brand={onHome || undefined}
-      aria-hidden={hidden || undefined}
-      tabIndex={hidden ? -1 : undefined}
       className={cn(
         "inline-flex min-w-0 max-w-[calc(100vw-5.5rem)] items-center gap-2 bg-transparent sm:max-w-none sm:gap-2.5",
-        "transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-        hidden ? "pointer-events-none -translate-y-1 opacity-0" : "translate-y-0 opacity-100",
+        "helacode-brand-in",
         className,
       )}
     >
