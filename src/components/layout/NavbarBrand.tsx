@@ -17,8 +17,13 @@ type NavbarBrandProps = {
 
 /**
  * On the home page the hero already shows the big logo, so the navbar brand
- * stays hidden until that logo scrolls up under the navbar, then fades in.
+ * stays hidden until that logo has scrolled up under the navbar, then fades in.
  * Every other page shows the brand straight away.
+ *
+ * The check measures the hero logo against the real header on every scroll and
+ * resize. At the very top of the page the brand is always hidden, so a slow first
+ * load (hero streamed in after the header, late fonts or images, mobile toolbars)
+ * can never show both logos on top of each other.
  */
 function useHeroLogoHidden() {
   const pathname = usePathname();
@@ -33,19 +38,42 @@ function useHeroLogoHidden() {
 
   useEffect(() => {
     if (!onHome) return undefined;
-    const target = document.querySelector("[data-hero-logo]");
-    if (!target || typeof IntersectionObserver === "undefined") {
-      // No hero logo to track: show the brand on the next frame.
-      const frame = requestAnimationFrame(() => setHeroVisible(false));
-      return () => cancelAnimationFrame(frame);
-    }
-    // Top margin = navbar height, so the brand appears as the hero logo slides under the bar.
-    const observer = new IntersectionObserver(
-      ([entry]) => setHeroVisible(Boolean(entry?.isIntersecting)),
-      { rootMargin: "-64px 0px 0px 0px", threshold: 0 },
-    );
-    observer.observe(target);
-    return () => observer.disconnect();
+    let frame = 0;
+
+    const measure = () => {
+      frame = 0;
+      const logo = document.querySelector("[data-hero-logo]");
+      const header = document.querySelector("header");
+      if (!logo) {
+        // Hero not in the page yet: keep the brand hidden while at the top.
+        setHeroVisible(window.scrollY < 160);
+        return;
+      }
+      const headerBottom = header?.getBoundingClientRect().bottom ?? 64;
+      const logoBottom = logo.getBoundingClientRect().bottom;
+      setHeroVisible(window.scrollY < 4 || logoBottom > headerBottom);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+
+    schedule();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    window.addEventListener("load", schedule);
+    // Catch the hero arriving or resizing after the header (streaming, fonts, images).
+    const mutations = new MutationObserver(schedule);
+    mutations.observe(document.body, { childList: true, subtree: true });
+    const stopWatching = window.setTimeout(() => mutations.disconnect(), 5000);
+
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      window.removeEventListener("load", schedule);
+      mutations.disconnect();
+      window.clearTimeout(stopWatching);
+    };
   }, [onHome, pathname]);
 
   return onHome && heroVisible;

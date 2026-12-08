@@ -30,8 +30,8 @@ export function HomeHero() {
       </div>
 
       <Container className="relative z-10 flex min-h-[100svh] flex-col justify-start lg:justify-center pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-12 sm:pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:pb-14 lg:pt-20 lg:pb-16 max-md:landscape:min-h-0 max-md:landscape:py-20">
-        <div className="grid min-w-0 items-center gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-8 xl:gap-12 min-[1920px]:gap-16">
-          <div className="relative z-[2] flex min-w-0 max-w-[34rem] flex-col xl:max-w-[38rem]">
+        <div className="grid min-w-0 flex-1 items-center gap-8 lg:flex-none lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-8 xl:gap-12 min-[1920px]:gap-16">
+          <div className="relative z-[2] flex min-w-0 max-w-[34rem] flex-col self-stretch lg:self-auto xl:max-w-[38rem]">
             <motion.div
               data-hero-logo
               initial={{ opacity: 0, y: 12 }}
@@ -40,6 +40,8 @@ export function HomeHero() {
             >
               <HelaCodeLogo size="hero" priority onDark className="helacode-hero-logo" />
             </motion.div>
+            {/* Phones: spread the hero over one full screen below the logo. */}
+            <div className="min-h-2 flex-1 lg:hidden" aria-hidden />
 
             <motion.div
               className="mt-4 lg:mt-5"
@@ -94,6 +96,7 @@ export function HomeHero() {
                 <ArrowUpRight className="size-4" aria-hidden />
               </Button>
             </motion.div>
+            <div className="min-h-2 flex-[1.4] lg:hidden" aria-hidden />
           </div>
 
           <div className="relative hidden min-h-[clamp(18rem,42vw,32rem)] lg:block" aria-hidden />
