@@ -19,7 +19,7 @@ export const primaryNav = [
 ] as const;
 
 /** External product link shown in the header next to the main pages. */
-export const aiChatbotNav = { href: "https://ai.helacode.lk", label: "AI Chatbot" } as const;
+export const aiChatbotNav = { href: "https://ai.helacode.lk", label: "Helixa AI" } as const;
 
 export const footerNav = [
   { href: "/services", label: "Services" },
@@ -28,7 +28,7 @@ export const footerNav = [
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
   { href: "/start", label: "Get a Free Quote" },
-  { href: "https://ai.helacode.lk", label: "AI Chatbot" },
+  { href: "https://ai.helacode.lk", label: "Helixa AI" },
   { href: "/portal", label: "Client Portal" },
 ] as const;
 

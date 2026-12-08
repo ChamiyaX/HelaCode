@@ -19,7 +19,7 @@ const offerings = [
   {
     n: "03",
     title: "AI chatbots",
-    body: "AI chatbots that answer your customers, day or night, and turn conversations into enquiries.",
+    body: "Helixa AI: AI-powered WhatsApp customer support, trained on your business and backed by your team.",
     href: "#ai-chatbot",
   },
   {

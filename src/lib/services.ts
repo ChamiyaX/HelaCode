@@ -7,11 +7,11 @@ import type { StudioService } from "@/types/content";
 export const services: StudioService[] = [
   {
     slug: "ai-chatbot-development",
-    name: "AI Chatbot Development",
-    what: "An AI chatbot for your website that answers customer questions using your own business information.",
-    who: "Businesses that get the same questions every day, or miss enquiries when they are busy or offline.",
-    gets: "A chatbot set up with your services and brand, added to your site, that collects enquiries for follow-up.",
-    why: "Customers get answers in seconds, and you spend less time replying to the same messages.",
+    name: "AI Chatbots (Helixa AI)",
+    what: "AI-powered WhatsApp customer support with Helixa AI, trained on your own business knowledge.",
+    who: "Businesses that get the same WhatsApp questions every day, or miss messages when they are busy or offline.",
+    gets: "Your WhatsApp Business number connected to an AI assistant, with conversations handed to your team whenever needed.",
+    why: "Customers get answers in seconds, and your team only steps in when a person is really needed.",
   },
   {
     slug: "custom-website-development",

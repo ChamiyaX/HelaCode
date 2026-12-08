@@ -1,4 +1,4 @@
-import { ArrowUpRight, Bot, Clock, Inbox, MessageSquareText, PlugZap, Sparkles } from "lucide-react";
+import { ArrowUpRight, BookOpen, Bot, Clock, MessageCircle, Sparkles, Users } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { Heading } from "@/components/ui/Typography";
 import { Reveal } from "@/components/motion/Reveal";
@@ -7,28 +7,28 @@ import { siteConfig } from "@/lib/site";
 
 const benefits = [
   {
-    icon: MessageSquareText,
-    title: "Answers customer questions",
-    body: "Replies to common questions about your products, services, prices, and hours, using your own business information.",
+    icon: MessageCircle,
+    title: "Your WhatsApp Business number",
+    body: "Connect the WhatsApp Business number your customers already use. No new app or number to share.",
+  },
+  {
+    icon: BookOpen,
+    title: "Trained on your knowledge",
+    body: "Teach the assistant your own products, services, prices, and FAQs, so its answers match your business.",
+  },
+  {
+    icon: Users,
+    title: "Hand over to your team",
+    body: "Pass any conversation to a real person on your team whenever it needs a human touch.",
   },
   {
     icon: Clock,
-    title: "Always available",
-    body: "Customers get an answer even when you are busy or offline, instead of waiting or leaving.",
-  },
-  {
-    icon: Inbox,
-    title: "Turns chats into enquiries",
-    body: "Collects names, contact details, and what the customer needs, so you can follow up.",
-  },
-  {
-    icon: PlugZap,
-    title: "Fits your website",
-    body: "Added to your site with your brand, and set up around how your business actually works.",
+    title: "Replies in seconds",
+    body: "Customers get an answer straight away, even when you are busy or offline.",
   },
 ];
 
-/** Home + Services feature block for the HelaCode AI chatbot product. */
+/** Home + Services feature block for Helixa AI, the HelaCode WhatsApp AI support product. */
 export function HomeAIChatbot({ id = "ai-chatbot" }: { id?: string }) {
   const host = siteConfig.aiChatbotUrl.replace(/^https?:\/\//, "");
   return (
@@ -42,22 +42,22 @@ export function HomeAIChatbot({ id = "ai-chatbot" }: { id?: string }) {
           <Reveal>
             <p className="inline-flex items-center gap-2 font-mono text-[0.68rem] uppercase tracking-[0.28em] text-cyan">
               <Sparkles className="size-3.5" aria-hidden />
-              HelaCode AI
+              Helixa AI · by HelaCode
             </p>
             <Heading as="h2" size="xl" className="mt-4 max-w-xl">
-              AI chatbots that talk to your customers.
+              AI-powered WhatsApp customer support.
             </Heading>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-cool sm:text-lg">
-              Alongside websites and web apps, I build AI chatbots for businesses. Your chatbot learns your services,
-              answers customers in seconds, and helps turn website visitors into real enquiries.
+              Helixa AI is the AI chatbot I build for growing businesses. Connect your existing WhatsApp Business
+              number, train an assistant on your own knowledge, and hand conversations to your team whenever needed.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button href={siteConfig.aiChatbotUrl} size="lg" target="_blank">
-                Visit {host}
+                Try Helixa AI
                 <ArrowUpRight className="size-4" aria-hidden />
               </Button>
               <Button href="/start" size="lg" variant="secondary">
-                Get a chatbot quote
+                Talk about a custom chatbot
               </Button>
             </div>
           </Reveal>
@@ -83,7 +83,7 @@ export function HomeAIChatbot({ id = "ai-chatbot" }: { id?: string }) {
         </div>
         <p className="mt-10 text-sm text-cool">
           <Bot className="mr-2 inline size-4 align-[-2px] text-gold" aria-hidden />
-          Features, demos, and plans are on{" "}
+          Create a workspace and learn how it works on{" "}
           <a href={siteConfig.aiChatbotUrl} target="_blank" rel="noopener" className="text-gold underline-offset-4 hover:underline">
             {host}
           </a>
