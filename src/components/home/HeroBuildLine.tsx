@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 const phrases = [
+  "AI Chatbots",
   "Modern Websites",
   "Web Applications",
   "Digital Experiences",
-  "Creative Projects",
 ] as const;
 
 const ease = [0.22, 1, 0.36, 1] as const;

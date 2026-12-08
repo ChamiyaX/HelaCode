@@ -11,7 +11,7 @@ import { createMetadata } from "@/lib/seo";
 export const metadata = createMetadata({
   title: "About",
   description:
-    "Meet Chamidu Rathnayake — the web developer and creator behind HelaCode.",
+    "Meet Chamidu Rathnayake — the developer behind HelaCode, building websites, web apps, and AI chatbots.",
   path: "/about",
 });
 

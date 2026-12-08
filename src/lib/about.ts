@@ -28,22 +28,22 @@ export type SocialProfile = {
 
 export const aboutProfile = {
   name: "Chamidu Rathnayake",
-  role: "Web Developer / Creative Developer",
-  headline: "Web Developer & Creator behind HelaCode.",
+  role: "Web & AI Chatbot Developer",
+  headline: "Web & AI Chatbot Developer behind HelaCode.",
   basedIn: "[City, Country]",
   portrait: "/brand/chamidu.png",
   portraitAlt: "Chamidu Rathnayake, the person behind HelaCode",
   availability: "[Availability — e.g. Open for new website projects]",
   whatIDo:
-    "I design and build modern websites, web applications, and digital experiences that are practical, fast, and easy to use.",
+    "I build modern websites, web applications, and AI chatbots that help businesses look professional online, answer customers faster, and turn visitors into enquiries.",
   careAbout:
     "Clean design, useful functionality, and code I can maintain. I care about sites that look good and actually work.",
   biography:
-    "I’m Chamidu — the person behind HelaCode. I build websites and web applications with a focus on clean design, useful functionality, and a smooth user experience. I enjoy turning ideas into working digital products and learning new technologies through real projects.",
+    "I’m Chamidu — the person behind HelaCode. I build websites, web applications, and AI chatbots with a focus on clean design, useful functionality, and a smooth experience for the people who use them. I enjoy turning ideas into working digital products and learning new technologies through real projects.",
 } as const;
 
 export const aboutStory = {
-  lead: "HelaCode is my personal brand for the work I do: websites, web apps, and the tools around them.",
+  lead: "HelaCode is my brand for the work I do: websites, web apps, and AI chatbots.",
   body: "I like the full process — understanding the idea, designing the interface, building the product, and putting it online. I use modern tools, including AI, when they help me work faster and keep quality high.",
   personal:
     "I learn by building. Some days that is a website. Other days it is an API, a small automation, or a hardware experiment.",

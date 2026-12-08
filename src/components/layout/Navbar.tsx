@@ -3,12 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X } from "lucide-react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
 import { NavbarBrand } from "@/components/layout/NavbarBrand";
 import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { Magnetic } from "@/components/motion/Magnetic";
-import { ctaRoute, isActivePath, primaryNav } from "@/lib/routes";
+import { aiChatbotNav, ctaRoute, isActivePath, primaryNav } from "@/lib/routes";
 import { cn } from "@/lib/cn";
 
 export function Navbar() {
@@ -88,7 +88,17 @@ export function Navbar() {
           })}
         </nav>
 
-        <div className="hidden shrink-0 justify-self-end lg:block">
+        <div className="hidden shrink-0 items-center gap-4 justify-self-end lg:flex xl:gap-5">
+          <a
+            href={aiChatbotNav.href}
+            target="_blank"
+            rel="noopener"
+            className="inline-flex h-10 items-center gap-1 whitespace-nowrap text-[0.8125rem] tracking-[0.02em] text-cyan transition-colors hover:text-gold xl:text-sm"
+          >
+            {aiChatbotNav.label}
+            <ArrowUpRight className="size-3.5" aria-hidden />
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
           <Magnetic>
             <Button href={ctaRoute.href} size="sm">
               {ctaRoute.label}
@@ -96,6 +106,10 @@ export function Navbar() {
           </Magnetic>
         </div>
 
+        <div className="flex items-center gap-1 justify-self-end lg:hidden">
+        <Button href={ctaRoute.href} size="sm" className="h-9 min-h-9 px-3.5 text-[0.8125rem]">
+          Free Quote
+        </Button>
         <button
           type="button"
           className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-soft lg:hidden"
@@ -106,6 +120,7 @@ export function Navbar() {
           <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
           {open ? <X className="size-6" /> : <Menu className="size-6" />}
         </button>
+        </div>
       </Container>
 
       <div
@@ -136,6 +151,16 @@ export function Navbar() {
               </Link>
             );
           })}
+          <a
+            href={aiChatbotNav.href}
+            target="_blank"
+            rel="noopener"
+            className="flex min-h-12 items-center gap-1.5 py-2 text-lg text-cyan"
+          >
+            {aiChatbotNav.label}
+            <ArrowUpRight className="size-4" aria-hidden />
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
           <Button href={ctaRoute.href} className="mt-4 w-full">
             {ctaRoute.label}
           </Button>

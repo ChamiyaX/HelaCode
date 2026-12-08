@@ -6,6 +6,14 @@ import type { StudioService } from "@/types/content";
  */
 export const services: StudioService[] = [
   {
+    slug: "ai-chatbot-development",
+    name: "AI Chatbot Development",
+    what: "An AI chatbot for your website that answers customer questions using your own business information.",
+    who: "Businesses that get the same questions every day, or miss enquiries when they are busy or offline.",
+    gets: "A chatbot set up with your services and brand, added to your site, that collects enquiries for follow-up.",
+    why: "Customers get answers in seconds, and you spend less time replying to the same messages.",
+  },
+  {
     slug: "custom-website-development",
     name: "Custom Website Development",
     what: "Responsive websites designed around your brand, content, and goals.",

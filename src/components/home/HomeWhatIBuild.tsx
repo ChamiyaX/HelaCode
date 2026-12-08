@@ -18,6 +18,12 @@ const offerings = [
   },
   {
     n: "03",
+    title: "AI chatbots",
+    body: "AI chatbots that answer your customers, day or night, and turn conversations into enquiries.",
+    href: "#ai-chatbot",
+  },
+  {
+    n: "04",
     title: "Custom builds",
     body: "Custom digital solutions built around your specific requirements.",
     href: "/services",
@@ -33,7 +39,7 @@ export function HomeWhatIBuild() {
             What I build
           </p>
           <Heading as="h2" size="xl" className="mt-4 max-w-2xl">
-            Websites, web apps, and custom builds.
+            Websites, web apps, and AI chatbots.
           </Heading>
         </Reveal>
 

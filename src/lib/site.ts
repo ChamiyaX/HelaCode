@@ -14,15 +14,17 @@ function resolveSiteUrl() {
 export const siteConfig = {
   name: "HelaCode",
   personName: "Chamidu Rathnayake",
-  tagline: "I design and build modern websites and digital products.",
+  tagline: "Websites, web apps, and AI chatbots for growing businesses.",
   description:
-    "HelaCode is Chamidu Rathnayake’s personal brand — a web developer who designs and builds websites, web applications, and digital products.",
+    "HelaCode is Chamidu Rathnayake’s brand for building modern websites, web applications, and AI chatbots that help businesses answer customers and grow online.",
   url: resolveSiteUrl(),
   locale: "en_LK",
+  /** HelaCode AI chatbot product site. */
+  aiChatbotUrl: "https://ai.helacode.lk",
   ogImage: "/brand/helacode-og.png?v=20260814c",
   shareTitle: "HelaCode By CR",
   shareDescription:
-    "I design and build modern websites, web applications, and digital products.",
+    "Websites, web applications, and AI chatbots — designed and built by HelaCode.",
   logo: {
     src: "/brand/helacode-official.png",
     alt: "HelaCode",

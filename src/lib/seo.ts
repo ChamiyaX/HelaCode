@@ -18,7 +18,7 @@ export function absoluteUrl(path = "/") {
 export const TITLE_SEPARATOR = " · ";
 
 /** Home page tab title: brand first, then what the site offers (kept under ~60 chars for search results). */
-export const homeTitle = `${siteConfig.name}${TITLE_SEPARATOR}Web Design & Development by ${siteConfig.personName}`;
+export const homeTitle = `${siteConfig.name}${TITLE_SEPARATOR}Websites, Web Apps & AI Chatbots`;
 
 export function formatTitle(title: string) {
   if (title === siteConfig.name) return homeTitle;
@@ -92,7 +92,11 @@ export const rootMetadata: Metadata = {
   keywords: [
     "HelaCode",
     "Chamidu Rathnayake",
+    "AI chatbot",
+    "AI chatbot Sri Lanka",
+    "chatbot development",
     "web developer",
+    "web applications",
     "creative developer",
     "personal portfolio",
     "Sri Lanka",

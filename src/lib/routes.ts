@@ -12,11 +12,14 @@ export const publicRoutes = [
   { href: "/contact", label: "Contact" },
 ] as const;
 
-/** "Start a project" is the header CTA button, so it is not repeated here. */
+/** The free quote (/start) is the header CTA button, so it is not repeated here. */
 export const primaryNav = [
   ...publicRoutes,
   { href: "/portal", label: "Client Portal" },
 ] as const;
+
+/** External product link shown in the header next to the main pages. */
+export const aiChatbotNav = { href: "https://ai.helacode.lk", label: "AI Chatbot" } as const;
 
 export const footerNav = [
   { href: "/services", label: "Services" },
@@ -24,7 +27,8 @@ export const footerNav = [
   { href: "/work", label: "Work" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
-  { href: "/start", label: "Start a project" },
+  { href: "/start", label: "Get a Free Quote" },
+  { href: "https://ai.helacode.lk", label: "AI Chatbot" },
   { href: "/portal", label: "Client Portal" },
 ] as const;
 
@@ -35,7 +39,7 @@ export function isActivePath(pathname: string, href: string) {
 
 export const ctaRoute = {
   href: "/start",
-  label: "Start a project",
+  label: "Get a Free Quote",
 } as const;
 
 export function workPath(slug: string) {

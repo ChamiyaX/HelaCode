@@ -7,7 +7,7 @@ import { createMetadata } from "@/lib/seo";
 export const metadata = createMetadata({
   title: "Work",
   description:
-    "A selection of websites and digital projects by Chamidu Rathnayake.",
+    "A selection of websites, web apps, and digital projects by Chamidu Rathnayake.",
   path: "/work",
 });
 

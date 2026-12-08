@@ -3,7 +3,7 @@ import { HomeAbout } from "@/components/home/HomeAbout";
 import { HomeStats } from "@/components/home/HomeStats";
 import { HomeSelectedWork } from "@/components/home/HomeSelectedWork";
 import { HomeWhatIBuild } from "@/components/home/HomeWhatIBuild";
-import { HomeQuotation } from "@/components/home/HomeQuotation";
+import { HomeAIChatbot } from "@/components/home/HomeAIChatbot";
 import { AboutSkills } from "@/components/about/AboutSkills";
 import { HomePackages } from "@/components/home/HomePackages";
 import { CtaSection } from "@/components/ui/CtaSection";
@@ -21,10 +21,10 @@ export default function HomePage() {
     <main id="content" className="flex-1">
       <HomeHero />
       <HomeWhatIBuild />
+      <HomeAIChatbot />
       <HomeSelectedWork />
       <HomeStats />
       <HomePackages />
-      <HomeQuotation />
       <HomeAbout />
       <AboutSkills />
       <CtaSection

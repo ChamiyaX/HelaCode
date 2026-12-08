@@ -29,7 +29,7 @@ export function Footer({ email, social }: { email: string; social: SocialLinks }
             <HelaCodeLogo size="md" />
           </Link>
           <p className="text-sm leading-relaxed text-cool">
-            Websites, software, and experiments — built by Chamidu Rathnayake.
+            Websites, web apps, and AI chatbots — built by Chamidu Rathnayake.
           </p>
         </div>
 
@@ -40,9 +40,20 @@ export function Footer({ email, social }: { email: string; social: SocialLinks }
           <ul className="mt-4 space-y-3">
             {footerNav.map((item) => (
               <li key={item.href}>
-                <Link href={item.href} className="inline-flex min-h-11 items-center text-sm text-soft hover:text-cyan">
-                  {item.label}
-                </Link>
+                {item.href.startsWith("http") ? (
+                  <a
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener"
+                    className="inline-flex min-h-11 items-center text-sm text-soft hover:text-cyan"
+                  >
+                    {item.label}
+                  </a>
+                ) : (
+                  <Link href={item.href} className="inline-flex min-h-11 items-center text-sm text-soft hover:text-cyan">
+                    {item.label}
+                  </Link>
+                )}
               </li>
             ))}
           </ul>

@@ -6,6 +6,14 @@ import type { StudioService, WebsitePackage } from "@/types/content";
 
 /** Exact previous public copy → current catalog wording. CMS wins once those fields are edited. */
 const staleText: Record<string, string> = {
+  // Web-only positioning (Dec 2026) → websites, web apps and AI chatbots.
+  "Web Developer & Creator behind HelaCode.": aboutProfile.headline,
+  "Web Developer / Creative Developer": aboutProfile.role,
+  "I design and build modern websites, web applications, and digital experiences that are practical, fast, and easy to use.":
+    aboutProfile.whatIDo,
+  "I’m Chamidu — the person behind HelaCode. I build websites and web applications with a focus on clean design, useful functionality, and a smooth user experience. I enjoy turning ideas into working digital products and learning new technologies through real projects.":
+    aboutProfile.biography,
+  "HelaCode is my personal brand for the work I do: websites, web apps, and the tools around them.": aboutStory.lead,
   "I design and develop modern websites, web applications, and digital products — turning ideas into things people can actually use.":
     aboutProfile.whatIDo,
   "I’m Chamidu, the person behind HelaCode. I build with technology — websites and web apps first, with AI experiments and electronics never far from the desk. My focus is modern digital experiences that are visually strong, practical, and easy to use.":
@@ -104,6 +112,8 @@ function sameList(a: string[], b: string[]) {
 export function refreshStaleAbout(about: AboutContent): AboutContent {
   return {
     ...about,
+    role: refresh(about.role),
+    headline: refresh(about.headline),
     whatIDo: refresh(about.whatIDo),
     careAbout: refresh(about.careAbout),
     biography: refresh(about.biography),
