@@ -670,3 +670,38 @@ select option {
     opacity: 0.65;
   }
 }
+
+/*
+ * Home page on phones and tablets: the hero logo sits in the navbar row, so the
+ * navbar brand is tied straight to the scroll position in CSS. At the top of the
+ * page it is always hidden, whatever the JavaScript state, and it fades in as
+ * the hero logo slides under the bar. Browsers without scroll-driven animations
+ * use the JavaScript check in NavbarBrand instead.
+ */
+@supports (animation-timeline: scroll()) {
+  @media (max-width: 1023.98px) {
+    [data-home-brand] {
+      pointer-events: auto !important;
+      animation-name: helacode-home-brand !important;
+      animation-duration: auto !important;
+      animation-timing-function: linear !important;
+      animation-fill-mode: both !important;
+      animation-iteration-count: 1 !important;
+      animation-timeline: scroll(root block) !important;
+      animation-range: 24px 72px !important;
+    }
+  }
+}
+
+@keyframes helacode-home-brand {
+  from {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+}

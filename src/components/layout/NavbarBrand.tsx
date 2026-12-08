@@ -76,12 +76,12 @@ function useHeroLogoHidden() {
     };
   }, [onHome, pathname]);
 
-  return onHome && heroVisible;
+  return { onHome, hidden: onHome && heroVisible };
 }
 
 export function NavbarBrand({ className, staticMark = false }: NavbarBrandProps) {
   const reduceMotion = useReducedMotion();
-  const hidden = useHeroLogoHidden();
+  const { onHome, hidden } = useHeroLogoHidden();
   const { finished } = useFirstLoad();
   const [play, setPlay] = useState(staticMark);
 
@@ -95,6 +95,7 @@ export function NavbarBrand({ className, staticMark = false }: NavbarBrandProps)
     <Link
       href="/"
       aria-label="HelaCode home"
+      data-home-brand={onHome || undefined}
       aria-hidden={hidden || undefined}
       tabIndex={hidden ? -1 : undefined}
       className={cn(
