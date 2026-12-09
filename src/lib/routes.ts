@@ -32,6 +32,9 @@ export const footerNav = [
   { href: "/portal", label: "Client Portal" },
 ] as const;
 
+/** Legal pages, linked from the footer's bottom bar. */
+export const legalNav = [{ href: "/privacy", label: "Privacy Policy" }] as const;
+
 export function isActivePath(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
