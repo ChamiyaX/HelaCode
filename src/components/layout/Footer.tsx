@@ -2,7 +2,7 @@ import Link from "next/link";
 import { HelaCodeLogo } from "@/components/brand/HelaCodeLogo";
 import { ContactBrandIcon } from "@/components/brand/ContactIcons";
 import { Container } from "@/components/ui/Container";
-import { footerNav } from "@/lib/routes";
+import { footerNav, legalNav } from "@/lib/routes";
 import { siteConfig } from "@/lib/site";
 import type { SocialLinks } from "@/types/cms";
 
@@ -98,10 +98,19 @@ export function Footer({ email, social }: { email: string; social: SocialLinks }
         </div>
       </Container>
 
-      <Container className="border-t border-white/[0.06] py-6">
+      <Container className="flex flex-col gap-2 border-t border-white/[0.06] py-6 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-cool">
           © {new Date().getFullYear()} {siteConfig.name}. All rights reserved.
         </p>
+        <ul className="flex flex-wrap gap-x-6">
+          {legalNav.map((item) => (
+            <li key={item.href}>
+              <Link href={item.href} className="inline-flex min-h-11 items-center text-xs text-cool hover:text-cyan">
+                {item.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </Container>
     </footer>
   );
