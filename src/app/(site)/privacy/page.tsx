@@ -33,7 +33,7 @@ function buildSections(email: string): Section[] {
       title: "1. Who we are",
       body: (
         <p>
-          {siteConfig.name} (helacode.lk) is a web development studio run by{" "}
+          {siteConfig.name} (helacode.lk) is the brand of{" "}
           {siteConfig.personName} in Sri Lanka. We build websites, web applications and AI chatbots. In this
           policy, “we”, “us” and “our” mean {siteConfig.name}. If you have any question about your information,
           contact us at {mail}.
@@ -109,11 +109,11 @@ function buildSections(email: string): Section[] {
             run the business, and only as much as they need:
           </p>
           <ul>
-            <li><strong>Vercel</strong> — website hosting.</li>
-            <li><strong>Supabase</strong> — secure database and file storage.</li>
-            <li><strong>Resend</strong> — sending emails such as confirmations and project updates.</li>
-            <li><strong>Telegram</strong> — private notifications to us when a new enquiry arrives.</li>
-            <li><strong>WhatsApp</strong> — only if you choose to contact us there.</li>
+            <li>Website hosting.</li>
+            <li>Secure database and file storage.</li>
+            <li>Sending emails such as confirmations and project updates.</li>
+            <li>Private notifications to us when a new enquiry arrives.</li>
+            <li>Messaging apps, only if you choose to contact us there.</li>
           </ul>
           <p>
             Some of these providers store data on servers outside Sri Lanka. We may also share information if the
