@@ -33,7 +33,8 @@ export function Footer({ email, social }: { email: string; social: SocialLinks }
           </p>
         </div>
 
-        <div>
+        {/* Desktop only: phones and tablets already have the menu in the header. */}
+        <div className="hidden lg:block">
           <p className="font-mono text-[0.65rem] uppercase tracking-[0.24em] text-cyan">
             Navigate
           </p>
