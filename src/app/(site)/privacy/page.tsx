@@ -29,15 +29,20 @@ function buildSections(email: string): Section[] {
 
   return [
     {
-      id: "who-we-are",
-      title: "1. Who we are",
+      id: "our-vision",
+      title: "1. Our vision",
       body: (
-        <p>
-          {siteConfig.name} (helacode.lk) is the brand of{" "}
-          {siteConfig.personName} in Sri Lanka. We build websites, web applications and AI chatbots. In this
-          policy, “we”, “us” and “our” mean {siteConfig.name}. If you have any question about your information,
-          contact us at {mail}.
-        </p>
+        <>
+          <p>
+            Our vision is to help growing businesses succeed online with websites, web applications and AI chatbots
+            that their customers can trust.
+          </p>
+          <p>
+            That trust starts with privacy. We collect only what we need, keep it secure, and never sell it. This
+            policy explains how we put that into practice. In this policy, “we”, “us” and “our” mean{" "}
+            {siteConfig.name}. If you have any question about your information, contact us at {mail}.
+          </p>
+        </>
       ),
     },
     {
