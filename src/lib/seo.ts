@@ -106,10 +106,7 @@ export const rootMetadata: Metadata = {
   ],
   authors: [{ name: siteConfig.personName }],
   creator: siteConfig.personName,
-  icons: {
-    icon: `${siteConfig.logo.src}?v=${siteConfig.logo.version}`,
-    apple: `${siteConfig.logo.src}?v=${siteConfig.logo.version}`,
-  },
+  // Tab icons come from src/app/icon.png, favicon.ico and apple-icon.png (transparent mark).
   openGraph: {
     title: siteConfig.shareTitle,
     description: siteConfig.shareDescription,
