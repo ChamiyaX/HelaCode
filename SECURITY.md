@@ -19,8 +19,10 @@ The admin console (`/admin`, `/api/admin`) is protected by four layers.
    - The database function `is_admin()` refuses `aal1` sessions, so a stolen password cannot read
      admin data even through the Supabase API directly.
    - You need a current code to turn two-factor off.
-4. **Session cap.** A signed `hc_admin_clock` cookie ends every admin session after 1 hour.
-   - It is bound to the signed-in user's id.
+4. **Signed session.** A signed `hc_admin_clock` cookie, bound to the signed-in user's id, is issued only
+   after the password and two-factor steps pass.
+   - You stay signed in until you sign out. The cookie is renewed while you use the admin, and lapses
+     after 30 days unused.
 
 Every sign-in attempt is logged. *Settings → Security* shows recent activity. If Telegram is
 configured, every successful admin sign-in and every lockout also sends a Telegram alert.

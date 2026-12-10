@@ -1,10 +1,14 @@
 import { createHmac, timingSafeEqual } from "crypto";
 
-/**
- * Absolute (non-sliding) session lifetime. Supabase refreshes its own cookies on
- * every request, so a separate signed cookie fixed at sign-in time enforces the cap.
- */
+/** Client portal sessions: fixed 1 hour. */
 export const SESSION_MAX_AGE_SEC = 60 * 60;
+
+/**
+ * Admin sessions stay signed in until you sign out. The signed cookie is renewed
+ * on every admin request (sliding), so it only lapses after this long unused.
+ * It still binds the session to the user id and to the completed sign-in + 2FA.
+ */
+export const ADMIN_SESSION_MAX_AGE_SEC = 60 * 60 * 24 * 30;
 export const ADMIN_CLOCK_COOKIE = "hc_admin_clock";
 
 function secret() {
@@ -25,7 +29,7 @@ function safeEqual(a: string, b: string) {
 export function createAdminClockValue(userId: string, now = Date.now()) {
   if (secret().length < 32) throw new Error("ADMIN_SESSION_SECRET must be set (32+ characters).");
   if (!userId) throw new Error("A user id is required for the admin session clock.");
-  const exp = String(Math.floor(now / 1000) + SESSION_MAX_AGE_SEC);
+  const exp = String(Math.floor(now / 1000) + ADMIN_SESSION_MAX_AGE_SEC);
   return `${exp}.${sign(exp, userId)}`;
 }
 
@@ -37,7 +41,7 @@ export function isAdminClockValid(value: string | undefined | null, userId: stri
   if (!safeEqual(signature, sign(expRaw, userId))) return false;
   const exp = Number(expRaw);
   const nowSec = Math.floor(now / 1000);
-  return Number.isFinite(exp) && exp > nowSec && exp <= nowSec + SESSION_MAX_AGE_SEC + 60;
+  return Number.isFinite(exp) && exp > nowSec && exp <= nowSec + ADMIN_SESSION_MAX_AGE_SEC + 60;
 }
 
 /** Expiry as epoch milliseconds, or null when the cookie is not valid. */
@@ -51,5 +55,5 @@ export const adminClockCookieOptions = {
   sameSite: "lax" as const,
   secure: process.env.NODE_ENV === "production",
   path: "/",
-  maxAge: SESSION_MAX_AGE_SEC,
+  maxAge: ADMIN_SESSION_MAX_AGE_SEC,
 };

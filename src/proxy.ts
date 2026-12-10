@@ -10,7 +10,12 @@ import {
   isAdminGateEnabled,
   isAdminGateOpen,
 } from "@/server/security/admin-gate";
-import { ADMIN_CLOCK_COOKIE, adminClockCookieOptions, isAdminClockValid } from "@/server/security/session-clock";
+import {
+  ADMIN_CLOCK_COOKIE,
+  adminClockCookieOptions,
+  createAdminClockValue,
+  isAdminClockValid,
+} from "@/server/security/session-clock";
 import { getSupabaseAnonKey, getSupabaseUrl, isSupabaseConfigured } from "@/lib/supabase/env";
 
 const HIDDEN_HEADERS = {
@@ -127,6 +132,12 @@ export async function proxy(request: NextRequest) {
   }
 
   if (isAdmin && withinSessionWindow && twoFactorOk) {
+    // Stay signed in while in use: renew the admin session (sliding 30 days).
+    try {
+      response.cookies.set(ADMIN_CLOCK_COOKIE, createAdminClockValue(user!.id), adminClockCookieOptions);
+    } catch {
+      // Secret missing: the existing clock cookie stays as it is.
+    }
     // A signed-in admin keeps this device's entrance open (sliding 30 days).
     if (isAdminGateEnabled()) {
       try {

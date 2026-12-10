@@ -275,7 +275,7 @@ function LoginForm() {
         </form>
         <p className="mt-5 flex items-center justify-center gap-1.5 text-[12px] text-white/35">
           <ShieldCheck size={14} aria-hidden />
-          Secure session · signs out automatically after 1 hour
+          Secure session · stays signed in until you sign out
         </p>
       </div>
     </main>

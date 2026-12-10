@@ -97,7 +97,7 @@ export async function getMfaState(supabase: SupabaseClient) {
   return { enrolled, satisfied, error: false as const };
 }
 
-/** Issues the 1-hour admin session clock once every sign-in step has passed. */
+/** Issues the admin session clock (renewed on use, ends on sign-out) once every sign-in step has passed. */
 export function setAdminClock(response: NextResponse, userId: string) {
   response.cookies.set(ADMIN_CLOCK_COOKIE, createAdminClockValue(userId), adminClockCookieOptions);
   return response;
